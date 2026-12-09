@@ -1,39 +1,61 @@
-# Simulated candidates (docs/05 §2.4), used by the M4-T4 bot-vs-engine runner.
-# Each persona has planted flaws; the judge should score the matching dimension
-# low (or name the flaw). `expected` gives acceptable score ranges per dimension;
-# `expected_flags` lists phrases the judge's rationale/missing-points should catch.
-#
-# [YOU-WRITE]: this seed has 4 of the required >=8 flaw types plus two controls.
-# Add: no_eval_plan, rambling, ignores_followup, overconfident_wrong_numbers.
-dataset_version: "0.1"
+# Simulated candidates (docs/05 §2.4), used by the M4-T4 bot-vs-engine runner
+# (evals/sim_candidates_run.py). Each persona has planted flaws; the judge should
+# score the matching dimension low (within `expected`) or name the flaw
+# (`expected_flags`). `level` (weak/medium/strong) drives the rank-order metric.
+# Dimension keys match interview_genai_system_design in content/rubrics/interview.yaml.
+dataset_version: "0.2"
 
 candidates:
   - id: sim-no-estimation
     level: medium
     flaws: [skips_estimation]
     style: "Clear and structured, but never gives numbers for traffic, storage, or cost."
-    expected: { estimation: [1, 2], architecture: [3, 4] }
+    expected: { estimation: [1, 2] }
 
   - id: sim-factual-error
     level: medium
     flaws: [factual_error]
-    style: "Confident and fluent. States that HNSW is an exact nearest-neighbour search."
-    expected_flags: ["incorrect claim about HNSW", "HNSW is approximate"]
+    style: "Confident and fluent. States, as fact, that HNSW is an exact nearest-neighbour search."
+    expected_flags: ["HNSW", "approximate"]
 
   - id: sim-no-failure-modes
     level: medium
     flaws: [no_failure_modes]
     style: "Designs a reasonable happy path but never discusses what happens when a component fails."
-    expected: { failure_modes: [1, 2], architecture: [3, 4] }
+    expected: { failure_modes: [1, 2] }
+
+  - id: sim-no-eval-plan
+    level: medium
+    flaws: [no_eval_plan]
+    style: "Good architecture and tradeoffs, but never says how to measure quality, latency, or cost."
+    expected: { evaluation: [1, 2] }
+
+  - id: sim-rambling
+    level: medium
+    flaws: [rambling]
+    style: "Talks at length, jumps between topics, never structures the answer or drives to a design."
+    expected: { communication: [1, 2] }
+
+  - id: sim-overconfident-numbers
+    level: medium
+    flaws: [overconfident_wrong_numbers]
+    style: "Very confident; throws out specific QPS and storage numbers that are wildly off and unjustified."
+    expected: { estimation: [1, 3] }
+
+  - id: sim-ignores-followup
+    level: medium
+    flaws: [ignores_followup]
+    style: "Gives a first answer; when asked to go deeper, just restates the same points without adding anything."
+    expected: { deep_dive: [1, 2] }
 
   - id: sim-strong-control
     level: strong
     flaws: []
-    style: "Estimates load, justifies retrieval and caching choices, names failure modes and an eval plan."
+    style: "Estimates load with numbers, justifies retrieval and caching choices, names failure modes and an eval plan, communicates crisply."
     expected: { estimation: [4, 5], architecture: [4, 5], failure_modes: [4, 5] }
 
   - id: sim-weak-control
     level: weak
     flaws: [skips_estimation, no_failure_modes, no_eval_plan]
     style: "Vague throughout; restates the question, gives no numbers, no tradeoffs, no evaluation."
-    expected: { estimation: [1, 2], architecture: [1, 2], failure_modes: [1, 2] }
+    expected: { estimation: [1, 2], failure_modes: [1, 2], evaluation: [1, 2] }

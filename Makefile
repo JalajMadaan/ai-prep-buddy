@@ -8,7 +8,7 @@ UVEVAL := uv run --project backend --group evals
 
 .PHONY: setup fmt lint type test check \
         up down ps migrate revision prompts-sync dev worker test-int ingest import-questions \
-        import-rubrics eval-retrieval eval-fast eval-full
+        import-rubrics eval-retrieval eval-fast eval-full eval-sim eval-agreement
 
 # ---------- Working now (M0-T1) ----------
 setup:            ## Install deps and git hooks
@@ -64,6 +64,12 @@ ingest:           ## Build the knowledge base from content/ (needs `make up`)
 
 eval-retrieval:   ## Retrieval eval (recall@k, MRR) -> evals/reports/
 	$(UVPROJ) python evals/retrieval_eval.py
+
+eval-agreement:   ## Human/judge agreement stats from human_grades.jsonl -> evals/reports/
+	$(UVPROJ) python evals/stats.py --grades evals/datasets/human_grades.jsonl --bootstrap 1000
+
+eval-sim:         ## Simulated-candidate judge eval (live Groq) -> evals/reports/
+	$(UVPROJ) python evals/sim_candidates_run.py
 
 import-questions: ## Import the seed question bank (needs `make up`)
 	$(UVDIR) python -m app.quiz.importer
