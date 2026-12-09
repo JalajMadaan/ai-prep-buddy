@@ -285,3 +285,10 @@ One entry per ticket. Keep each entry short enough to reread before an interview
 - **Alternatives:** one prompt with persona as a variable (personas blur; harder to tune/version independently); trusting the model to self-limit length (it won't reliably — hence the cap).
 - **Numbers:** 3 personas × 4 intents; 80-word cap; 6 unit tests; prompt validator now covers all 11 prompts (was 5 — it missed two-level dirs).
 - **Interview angle:** personas are prompt-as-config — swappable, versioned, independently eval-able (the promptfoo behaviour suite in M4 scripts 20 conversations against them); the engine stays persona-agnostic and just asks the LLM to "say" the next line in character, while the deterministic rules (one question, follow-up caps) live in code, not the prompt.
+
+### M3-T6 · Live assessor · 2026-12-09
+- **Concept:** After each candidate answer, a fast structured call tells the engine which of the question's `required_points` were covered, which are missing, and an overall quality label (strong/partial/weak/stuck). That's the signal `decide()` uses to follow up, hint, or move on — it's what makes the interview adaptive rather than scripted.
+- **Decision:** completed `GroqInterviewLLM.assess()` via an `assessor/v1` prompt + `gateway.structured(AssessorResult, alias="fast")`, mapped to the engine's `Assessment` dataclass; temperature 0 for consistency; treats the answer as data (injection-safe).
+- **Alternatives:** full rubric scoring every turn (slow, and the per-dimension 1–5 judgment is better done once after the session — M3-T8); keyword matching for "covered" (misses paraphrase).
+- **Tradeoff:** it's an LLM estimate on the critical path, so it uses the cheap fast model and is kept to a compact structured output; its accuracy is calibrated against human labels (the M3-T6 acceptance: agreement on 30 answers).
+- **Interview angle:** this is the "steer during, score after" split — a cheap live assessor drives the conversation turn by turn, while the expensive, calibrated judge scores the whole transcript once at the end (M3-T8); doing full scoring every turn would add latency for no benefit.

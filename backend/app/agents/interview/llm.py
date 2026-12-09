@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
-from app.agents.interview.state import Assessment
+from pydantic import BaseModel
+
+from app.agents.interview.state import Assessment, Quality
 from app.llm.gateway import Gateway
 from app.prompts.registry import render_prompt
 
 PERSONAS = ("strict", "cto", "friendly")
 MAX_WORDS = 80
+
+
+class AssessorResult(BaseModel):
+    covered: list[str] = []
+    missing: list[str] = []
+    quality: Quality = "partial"
 
 
 def _cap_words(text: str, limit: int = MAX_WORDS) -> str:
@@ -35,4 +43,10 @@ class GroqInterviewLLM:
         return _cap_words(result.text.strip())
 
     async def assess(self, *, question: str, required_points: list[str], answer: str) -> Assessment:
-        raise NotImplementedError("live assessor lands in M3-T6")
+        prompt = render_prompt(
+            "assessor", 1, question=question, required_points=required_points, answer=answer
+        )
+        result = await self._gateway.structured(
+            [{"role": "user", "content": prompt}], AssessorResult, alias="fast"
+        )
+        return Assessment(covered=result.covered, missing=result.missing, quality=result.quality)
