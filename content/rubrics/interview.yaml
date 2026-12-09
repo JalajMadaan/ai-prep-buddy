@@ -1,0 +1,61 @@
+# Interview scoring rubrics, one per round type (docs/01 §3.3). Each dimension has
+# a weight (summing to ~1.0) and the rubric carries anchor answers describing an
+# overall score of 1, 3 and 5 to calibrate the judge (M3-T8).
+#
+# [YOU-WRITE]: refine the GenAI system-design anchors in your own words — the ones
+# below are a starting draft.
+
+rubrics:
+  - name: interview_genai_system_design
+    version: 1
+    dimensions:
+      - { key: requirements, description: "Clarifies scope, users, constraints before designing", weight: 0.10 }
+      - { key: estimation, description: "Estimates load, storage, cost with explicit numbers", weight: 0.10 }
+      - { key: architecture, description: "Coherent components and data flow for the problem", weight: 0.20 }
+      - { key: deep_dive, description: "Goes deep on at least one hard component", weight: 0.15 }
+      - { key: tradeoffs, description: "Names alternatives and justifies choices", weight: 0.15 }
+      - { key: failure_modes, description: "Identifies failure modes and mitigations", weight: 0.10 }
+      - { key: evaluation, description: "Has a plan to measure quality/latency/cost", weight: 0.10 }
+      - { key: communication, description: "Structured, clear, drives the conversation", weight: 0.10 }
+    anchors:
+      "1": "Jumps straight to a vague architecture with no requirements or numbers; no tradeoffs, failure modes, or evaluation; rambling."
+      "3": "Clarifies some requirements and sketches a reasonable architecture, but estimation is hand-wavy, only one tradeoff is justified, and failure modes or evaluation are thin."
+      "5": "Clarifies scope and estimates load/storage/cost with numbers; a coherent architecture with a deep dive on a hard part; names and justifies tradeoffs; covers failure modes and a concrete evaluation plan; communicates crisply and drives the design."
+
+  - name: interview_ml_fundamentals
+    version: 1
+    dimensions:
+      - { key: correctness, description: "Technically correct, no misconceptions", weight: 0.35 }
+      - { key: depth, description: "Explains the mechanism, not just the name", weight: 0.25 }
+      - { key: intuition, description: "Gives the underlying intuition / why", weight: 0.20 }
+      - { key: examples, description: "Grounds the answer in a concrete example or number", weight: 0.10 }
+      - { key: communication, description: "Clear and well structured", weight: 0.10 }
+    anchors:
+      "1": "Incorrect or only a surface definition; no mechanism, intuition, or example."
+      "3": "Mostly correct with the right mechanism, but shallow on intuition and lacks a concrete example or number."
+      "5": "Correct and precise; explains the mechanism and the intuition, grounds it in an example or number, and handles the follow-up."
+
+  - name: interview_project_deep_dive
+    version: 1
+    dimensions:
+      - { key: ownership, description: "Clear what the candidate personally did", weight: 0.25 }
+      - { key: technical_depth, description: "Can go deep on how it worked", weight: 0.25 }
+      - { key: decisions_tradeoffs, description: "Explains key decisions and alternatives", weight: 0.20 }
+      - { key: impact_numbers, description: "States impact with concrete numbers", weight: 0.20 }
+      - { key: honesty_limits, description: "Honest about limitations and what they'd change", weight: 0.10 }
+    anchors:
+      "1": "Vague 'we' with no clear personal role; shallow on how it worked; no decisions or impact numbers."
+      "3": "Clear role and a decent technical description, but decisions are under-justified and impact is qualitative."
+      "5": "Crisp ownership, deep technical detail, justified decisions with alternatives, quantified impact, and candid about limits and next steps."
+
+  - name: interview_behavioural
+    version: 1
+    dimensions:
+      - { key: situation_clarity, description: "Sets up the situation and task concisely", weight: 0.25 }
+      - { key: actions_owned, description: "Describes specific actions they personally took", weight: 0.30 }
+      - { key: result_numbers, description: "States the result, ideally with numbers", weight: 0.30 }
+      - { key: reflection, description: "Reflects on what they learned", weight: 0.15 }
+    anchors:
+      "1": "No clear situation; vague actions; no result or reflection."
+      "3": "Follows STAR loosely; actions somewhat generic; result stated but not quantified."
+      "5": "Crisp situation, specific owned actions, a quantified result, and a genuine reflection on the learning."

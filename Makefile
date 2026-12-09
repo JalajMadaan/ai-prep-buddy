@@ -8,7 +8,7 @@ UVEVAL := uv run --project backend --group evals
 
 .PHONY: setup fmt lint type test check \
         up down ps migrate revision prompts-sync dev worker test-int ingest import-questions \
-        eval-retrieval eval-fast eval-full
+        import-rubrics eval-retrieval eval-fast eval-full
 
 # ---------- Working now (M0-T1) ----------
 setup:            ## Install deps and git hooks
@@ -67,6 +67,9 @@ eval-retrieval:   ## Retrieval eval (recall@k, MRR) -> evals/reports/
 
 import-questions: ## Import the seed question bank (needs `make up`)
 	$(UVDIR) python -m app.quiz.importer
+
+import-rubrics:   ## Import interview round rubrics (needs `make up`)
+	$(UVDIR) python -m app.interview.rubrics
 
 eval-fast:        ## PR-sized eval subset (Ragas on a few golden items)
 	$(UVEVAL) python evals/ragas_run.py --limit 5
