@@ -262,3 +262,10 @@ One entry per ticket. Keep each entry short enough to reread before an interview
 - **Alternatives:** a separate interview-question table/importer (duplication); free-form interview prompts with no required_points (the engine couldn't tell when a point was covered or what to follow up on).
 - **Numbers:** 10 interview questions seeded across the 4 rounds ([YOU-WRITE]: expand to 40); each links to its round rubric and lists required_points.
 - **Interview angle:** required_points are the bridge between a static question and an adaptive interview — the live assessor checks which are covered so far, and the decision logic follows up on a missing one rather than moving on.
+
+### M3-T3 · Session planner · 2026-12-09
+- **Concept:** Pick the 4-6 questions for one mock round: fill ~60% from the candidate's weakest topics, the rest for coverage (new topics), prioritise job-post topics when a job is attached, and skip questions seen in the last 30 days.
+- **Decision:** a pure, seeded `plan_interview(candidates, round_type, mastery_by_topic, seen_ids, job_post_topics, size, weak_fraction, seed)` returning question ids; two phases (weak quota, then coverage preferring uncovered topics); mirrors the quiz drill selector so each rule is independently testable.
+- **Alternatives:** all-weak selection (no breadth — a real interview samples across the round); random (no adaptivity); baking DB access into selection (untestable).
+- **Numbers:** default size 5, weak fraction 0.6; 5 unit tests (round filter, seen-exclusion, weak-first, job-post priority, deterministic).
+- **Interview angle:** this is the adaptive part — the planner reads the shared skill map so a mock targets your weak areas and the job you're prepping for, while still covering the round; the DB wiring (fetching candidates/mastery/history) sits in the service layer in M3-T7, keeping the policy pure.
