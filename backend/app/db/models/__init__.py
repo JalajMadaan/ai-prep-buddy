@@ -8,6 +8,7 @@ from app.db.base import Base
 from app.db.models.chunk import Chunk
 from app.db.models.conversation import Conversation, Message
 from app.db.models.document import Document
+from app.db.models.eval_run import EvalRun
 from app.db.models.feedback import Feedback
 from app.db.models.grading import GradingItem, HumanGrade
 from app.db.models.interview_report import InterviewReport
@@ -23,6 +24,7 @@ __all__ = [
     "Chunk",
     "Conversation",
     "Document",
+    "EvalRun",
     "Feedback",
     "GradingItem",
     "HumanGrade",

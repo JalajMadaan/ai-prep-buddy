@@ -9,7 +9,7 @@ UVEVAL := uv run --project backend --group evals
 .PHONY: setup fmt lint type test check \
         up down ps migrate revision prompts-sync dev worker test-int ingest import-questions \
         import-rubrics eval-retrieval eval-fast eval-full eval-sim eval-agreement eval-promptfoo \
-        eval-dspy-judge
+        eval-dspy-judge eval-compare
 
 # ---------- Working now (M0-T1) ----------
 setup:            ## Install deps and git hooks
@@ -74,6 +74,9 @@ eval-sim:         ## Simulated-candidate judge eval (live Groq) -> evals/reports
 
 eval-dspy-judge:  ## DSPy-optimise the judge prompt vs human grades (needs --group evals + grades)
 	$(UVEVAL) python evals/dspy/judge_program.py --out-version 2
+
+eval-compare:     ## Paired-bootstrap compare the two latest runs: make eval-compare suite=ragas metric=faithfulness
+	$(UVPROJ) python evals/runner.py compare --suite $(suite) --metric $(metric)
 
 import-questions: ## Import the seed question bank (needs `make up`)
 	$(UVDIR) python -m app.quiz.importer

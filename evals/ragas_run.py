@@ -19,6 +19,7 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_ROOT / "backend"))
+sys.path.insert(0, str(_ROOT / "evals"))
 
 from langchain_core.embeddings import Embeddings  # noqa: E402
 from langchain_openai import ChatOpenAI  # noqa: E402
@@ -41,6 +42,7 @@ from app.rag.citations import verify_citations  # noqa: E402
 from app.rag.embeddings import embed_dense, embed_query_dense  # noqa: E402
 from app.rag.reranker import Reranker  # noqa: E402
 from app.rag.retriever import HybridRetriever  # noqa: E402
+from runner import record_run  # noqa: E402
 
 DATASET = _ROOT / "evals" / "datasets" / "rag_golden.jsonl"
 REPORTS = _ROOT / "evals" / "reports"
@@ -105,6 +107,7 @@ def write_report(means: dict[str, float], n: int) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=5, help="questions to score (0 = all)")
+    parser.add_argument("--db", action="store_true", help="also write the eval_runs Postgres row")
     args = parser.parse_args()
 
     settings = get_settings()
@@ -137,11 +140,25 @@ def main() -> None:
     )
 
     df = result.to_pandas()
-    means = {col: float(df[col].mean()) for col in df.select_dtypes(include="number").columns}
+    numeric = list(df.select_dtypes(include="number").columns)
+    means = {col: float(df[col].mean()) for col in numeric}
+    per_item = {col: [float(x) for x in df[col].tolist()] for col in numeric}
     path = write_report(means, len(samples))
     print(f"Wrote {path}\n")
     for k, v in means.items():
         print(f"{k}: {v:.3f}")
+
+    # Record the run (JSONL + delta-vs-main report; DB row only with --db).
+    record, run_path = record_run(
+        suite="ragas",
+        metrics=means,
+        per_item=per_item,
+        dataset_version=f"rag_golden@{len(samples)}",
+        prompt_versions={"study_answer/concise": 1},
+        models={"judge": settings.llm_judge_model, "generator": settings.llm_fast_model},
+        to_db=args.db,
+    )
+    print(f"\nRecorded run -> {run_path}")
 
 
 if __name__ == "__main__":
