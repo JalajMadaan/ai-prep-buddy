@@ -13,6 +13,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.api.admin import router as admin_router
 from app.api.feedback import router as feedback_router
+from app.api.grading import router as grading_router
 from app.api.health import router as health_router
 from app.api.interviews import router as interviews_router
 from app.api.quiz import router as quiz_router
@@ -50,6 +51,7 @@ def create_app() -> FastAPI:
     app.include_router(skills_router)
     app.include_router(interviews_router)
     app.include_router(feedback_router)
+    app.include_router(grading_router)
 
     # /metrics + per-route latency histograms (hidden from the OpenAPI schema).
     Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)

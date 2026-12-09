@@ -169,6 +169,32 @@ export function submitFeedback(body: {
   });
 }
 
+// ---- Admin: human grading (blind review queue) ----
+
+export type GradingItem = { id: string; question: string; dimension: string; segment: string };
+export type GradingStats = {
+  items: number;
+  graded_items: number;
+  fully_graded_items: number;
+  grades_by_grader: Record<string, number>;
+};
+
+export function getGradingQueue(grader: string, limit = 20): Promise<{ items: GradingItem[] }> {
+  const q = new URLSearchParams({ grader, limit: String(limit) });
+  return jsonFetch<{ items: GradingItem[] }>(`/v1/admin/grading/queue?${q}`);
+}
+
+export function submitGrade(itemId: string, grader: string, score: number): Promise<{ id: string }> {
+  return jsonFetch<{ id: string }>(`/v1/admin/grading/items/${itemId}`, {
+    method: "POST",
+    body: JSON.stringify({ grader, score }),
+  });
+}
+
+export function getGradingStats(): Promise<GradingStats> {
+  return jsonFetch<GradingStats>("/v1/admin/grading/stats");
+}
+
 export async function createConversation(): Promise<string> {
   const res = await fetch(`${API_BASE}/v1/study/conversations`, {
     method: "POST",
