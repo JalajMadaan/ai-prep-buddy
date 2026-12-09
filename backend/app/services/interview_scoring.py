@@ -21,13 +21,19 @@ from app.core.errors import NotFoundError
 from app.db.models.interview_report import InterviewReport
 from app.db.models.interview_session import InterviewSession
 from app.db.repositories.interview import InterviewReportRepository
-from app.db.repositories.questions import RubricRepository
+from app.db.repositories.questions import QuestionRepository, RubricRepository
 from app.evals.evidence import evidence_is_valid
 from app.evals.judge import Judge
 from app.interview.rubrics import ROUND_RUBRIC
+from app.services.skills import SkillsService
 
 EvidenceValidator = Callable[[str, str], bool]
 ModelAnswerFn = Callable[[str], Awaitable[str]]
+
+
+def score_to_outcome(score: float) -> float:
+    """Map a 1-5 rubric score to a [0,1] outcome for the skill model (1->0, 5->1)."""
+    return max(0.0, min(1.0, (score - 1.0) / 4.0))
 
 
 def _weight_for(dimensions: list[dict[str, Any]], key: str) -> float:
@@ -68,6 +74,7 @@ class InterviewScoringService:
         interview = await self._session.get(InterviewSession, session_id)
         if interview is None:
             raise NotFoundError(f"Interview {session_id} not found")
+        already_scored = interview.status == "scored"
 
         rubric = await RubricRepository(self._session).get_by_name(
             ROUND_RUBRIC.get(interview.round, "")
@@ -134,10 +141,32 @@ class InterviewScoringService:
             summary=summary,
             questions=scored_questions,
         )
+        # Feed the skill map once per interview: record_outcome is not idempotent
+        # (it appends a SkillEvent + bumps attempts), so a re-score must not repeat it.
+        if not already_scored:
+            await self._update_mastery(interview.user_id, scored_questions, session_id)
         if interview.status != "scored":
             interview.status = "scored"
             await self._session.flush()
         return report
+
+    async def _update_mastery(
+        self, user_id: uuid.UUID, scored_questions: list[dict[str, Any]], session_id: uuid.UUID
+    ) -> None:
+        questions = QuestionRepository(self._session)
+        skills = SkillsService(self._session)
+        for q in scored_questions:
+            question = await questions.get(uuid.UUID(q["question_id"]))
+            if question is None or not question.topic_ids:
+                continue  # free-text/behavioural question with no mapped topics
+            await skills.record_outcome(
+                user_id=user_id,
+                topic_ids=list(question.topic_ids),
+                source="interview",
+                outcome=score_to_outcome(float(q["score"])),
+                difficulty=question.difficulty,
+                evidence_ref=str(session_id),
+            )
 
     async def _answers_by_question(self, session_id: uuid.UUID) -> dict[str, list[str]]:
         turns = await InterviewReportRepository(self._session).turns(session_id)

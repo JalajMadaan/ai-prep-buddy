@@ -4,7 +4,7 @@ from typing import Any
 
 from app.evals.judge import DimensionScore, Judge, JudgeResult
 from app.prompts.registry import render_prompt
-from app.services.interview_scoring import _mean, _weight_for, _weighted
+from app.services.interview_scoring import _mean, _weight_for, _weighted, score_to_outcome
 
 
 def test_judge_prompt_renders() -> None:
@@ -67,3 +67,11 @@ def test_weight_for_and_mean() -> None:
     assert _weight_for(dims, "missing") == 0.0
     assert _mean([1.0, 2.0, 3.0]) == 2.0
     assert _mean([]) == 0.0
+
+
+def test_score_to_outcome_maps_1_5_to_0_1() -> None:
+    assert score_to_outcome(1.0) == 0.0
+    assert score_to_outcome(3.0) == 0.5
+    assert score_to_outcome(5.0) == 1.0
+    assert score_to_outcome(0.0) == 0.0  # clamped
+    assert score_to_outcome(6.0) == 1.0  # clamped

@@ -1,14 +1,6 @@
-"""[YOU-WRITE] M3-T8 tests for ``evidence_is_valid``.
-
-These are skipped until Jalaj implements ``app/evals/evidence.py``. Remove the
-``skip`` marker (or delete this line) once implemented, then make them pass.
-"""
-
-import pytest
+"""Tests for ``evidence_is_valid`` (judge evidence verification)."""
 
 from app.evals.evidence import evidence_is_valid
-
-pytestmark = pytest.mark.skip(reason="[YOU-WRITE] M3-T8: implement evidence_is_valid")
 
 TRANSCRIPT = (
     "I would first estimate the QPS and storage, then choose a hybrid retriever "
