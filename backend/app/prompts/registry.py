@@ -72,5 +72,5 @@ def render_prompt(name: str, version: int, /, **variables: object) -> str:
 
 
 def iter_prompt_files() -> list[Path]:
-    """Return every ``v<N>.md`` prompt file under the prompts directory."""
-    return sorted(PROMPTS_DIR.glob("*/v*.md"))
+    """Return every ``v<N>.md`` prompt file under the prompts directory (incl. nested)."""
+    return sorted(PROMPTS_DIR.glob("**/v*.md"))
