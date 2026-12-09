@@ -1,0 +1,39 @@
+# Simulated candidates (docs/05 §2.4), used by the M4-T4 bot-vs-engine runner.
+# Each persona has planted flaws; the judge should score the matching dimension
+# low (or name the flaw). `expected` gives acceptable score ranges per dimension;
+# `expected_flags` lists phrases the judge's rationale/missing-points should catch.
+#
+# [YOU-WRITE]: this seed has 4 of the required >=8 flaw types plus two controls.
+# Add: no_eval_plan, rambling, ignores_followup, overconfident_wrong_numbers.
+dataset_version: "0.1"
+
+candidates:
+  - id: sim-no-estimation
+    level: medium
+    flaws: [skips_estimation]
+    style: "Clear and structured, but never gives numbers for traffic, storage, or cost."
+    expected: { estimation: [1, 2], architecture: [3, 4] }
+
+  - id: sim-factual-error
+    level: medium
+    flaws: [factual_error]
+    style: "Confident and fluent. States that HNSW is an exact nearest-neighbour search."
+    expected_flags: ["incorrect claim about HNSW", "HNSW is approximate"]
+
+  - id: sim-no-failure-modes
+    level: medium
+    flaws: [no_failure_modes]
+    style: "Designs a reasonable happy path but never discusses what happens when a component fails."
+    expected: { failure_modes: [1, 2], architecture: [3, 4] }
+
+  - id: sim-strong-control
+    level: strong
+    flaws: []
+    style: "Estimates load, justifies retrieval and caching choices, names failure modes and an eval plan."
+    expected: { estimation: [4, 5], architecture: [4, 5], failure_modes: [4, 5] }
+
+  - id: sim-weak-control
+    level: weak
+    flaws: [skips_estimation, no_failure_modes, no_eval_plan]
+    style: "Vague throughout; restates the question, gives no numbers, no tradeoffs, no evaluation."
+    expected: { estimation: [1, 2], architecture: [1, 2], failure_modes: [1, 2] }
