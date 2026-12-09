@@ -22,7 +22,7 @@ logger = get_logger("quiz.importer")
 
 # backend/app/quiz/importer.py -> parents[3] is the repo root.
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-SEED_BANK = _REPO_ROOT / "content" / "questions" / "seed.yaml"
+QUESTIONS_DIR = _REPO_ROOT / "content" / "questions"
 
 
 @dataclass
@@ -87,9 +87,10 @@ async def import_bank(
 
 async def main() -> None:
     setup_logging()
-    bank = load_bank(SEED_BANK)
+    index = QdrantQuestionIndex()
     async with get_sessionmaker()() as session:
-        await import_bank(session, QdrantQuestionIndex(), bank)
+        for path in sorted(QUESTIONS_DIR.glob("*.yaml")):
+            await import_bank(session, index, load_bank(path))
 
 
 if __name__ == "__main__":

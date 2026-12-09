@@ -1,0 +1,157 @@
+# Interview questions (kind: interview). Each carries a `round`, a `rubric`
+# (from content/rubrics/interview.yaml), and required_points (the key points a
+# strong answer must hit) stored under answer.required_points.
+# [YOU-WRITE]: expand to 40 (20 in your own words) across the four rounds.
+
+questions:
+  # ---------- GenAI system design ----------
+  - key: iv-sd-rag-10m
+    kind: interview
+    round: genai_system_design
+    rubric: interview_genai_system_design
+    topic_ids: [rag.chunking, ret.hybrid_fusion, sd.estimation, rag.eval]
+    difficulty: 4
+    text: "Design a RAG study assistant for 10 million users. Walk me through it."
+    answer:
+      required_points:
+        - "Clarify requirements: query types, latency target, freshness, budget"
+        - "Estimate load: QPS, storage for vectors, cost per answer"
+        - "Chunking + hybrid retrieval + reranking choices, with reasons"
+        - "Caching (semantic cache) and invalidation on KB updates"
+        - "Evaluation plan: faithfulness, recall@k, abstention"
+        - "Failure modes: provider down, hallucinated citations, injection"
+        - "Cost controls: model routing, budgets, quantization"
+
+  - key: iv-sd-voice-bot
+    kind: interview
+    round: genai_system_design
+    rubric: interview_genai_system_design
+    topic_ids: [sd.reliability, sd.observability]
+    difficulty: 5
+    text: "Design a low-latency voice mock-interview system. Target < 1.2s to first audio."
+    answer:
+      required_points:
+        - "Clarify: turn-taking, barge-in, transcript needs"
+        - "Cascaded STT -> LLM -> TTS vs speech-to-speech, with a reason"
+        - "Latency budget per stage summing under the target"
+        - "Handling thinking pauses and interruptions"
+        - "Failure modes: STT errors, LLM slow (filler), fallbacks"
+        - "How you'd measure p95 latency and false interruptions"
+
+  - key: iv-sd-eval-judge
+    kind: interview
+    round: genai_system_design
+    rubric: interview_genai_system_design
+    topic_ids: [eval.llm_judge, eval.stats]
+    difficulty: 4
+    text: "Design an evaluation system to trust an LLM-as-judge for scoring interviews."
+    answer:
+      required_points:
+        - "Rubric with anchors; human-graded calibration set"
+        - "Agreement metric: quadratic-weighted kappa vs humans"
+        - "Bias checks: position, length, self-preference"
+        - "Evidence verification (quotes must exist in transcript)"
+        - "Activation rule + drift monitoring"
+
+  # ---------- ML / NLP / GenAI fundamentals ----------
+  - key: iv-fund-attention
+    kind: interview
+    round: ml_fundamentals
+    rubric: interview_ml_fundamentals
+    topic_ids: [llm.attention]
+    difficulty: 3
+    text: "Explain self-attention and why the scores are scaled by sqrt(d_k)."
+    answer:
+      required_points:
+        - "Q/K/V and the softmax over scaled dot products"
+        - "Why sqrt(d_k): variance grows with dimension -> softmax saturates"
+        - "Multi-head intuition"
+        - "A concrete consequence (e.g. O(n^2) cost)"
+
+  - key: iv-fund-lora
+    kind: interview
+    round: ml_fundamentals
+    rubric: interview_ml_fundamentals
+    topic_ids: [ft.lora_qlora]
+    difficulty: 3
+    text: "Explain LoRA and QLoRA. Why does QLoRA fit a 7B model on one 16GB GPU?"
+    answer:
+      required_points:
+        - "LoRA: frozen base + low-rank adapters (rank r << d)"
+        - "Only adapters trained -> tiny parameter/memory footprint"
+        - "QLoRA: 4-bit NF4 base + paged optimizers"
+        - "The memory math / soundbite"
+
+  - key: iv-fund-hybrid
+    kind: interview
+    round: ml_fundamentals
+    rubric: interview_ml_fundamentals
+    topic_ids: [ret.hybrid_fusion]
+    difficulty: 3
+    text: "Why combine dense and sparse retrieval, and why fuse with RRF?"
+    answer:
+      required_points:
+        - "Dense = meaning, sparse = exact terms"
+        - "Scores on different scales -> can't average"
+        - "RRF uses rank, so it is scale-free"
+        - "Rerank the fused top-N"
+
+  # ---------- Project deep dive ----------
+  - key: iv-proj-rag
+    kind: interview
+    round: project_deep_dive
+    rubric: interview_project_deep_dive
+    topic_ids: [rag.eval]
+    difficulty: 3
+    text: "Walk me through a RAG system you built. What was hardest?"
+    answer:
+      required_points:
+        - "Clear personal ownership (what you did)"
+        - "How retrieval + generation actually worked"
+        - "A key decision and the alternative"
+        - "Impact with numbers"
+        - "An honest limitation and what you'd change"
+
+  - key: iv-proj-eval
+    kind: interview
+    round: project_deep_dive
+    rubric: interview_project_deep_dive
+    topic_ids: [eval.llm_judge]
+    difficulty: 4
+    text: "Tell me about a time you evaluated an LLM system. How did you know it worked?"
+    answer:
+      required_points:
+        - "What you measured and why those metrics"
+        - "How you built the eval set"
+        - "A result with numbers"
+        - "What the eval caught or changed"
+        - "Honest about what the eval could not tell you"
+
+  # ---------- Behavioural ----------
+  - key: iv-beh-ambiguity
+    kind: interview
+    round: behavioural
+    rubric: interview_behavioural
+    topic_ids: [beh.ambiguity]
+    difficulty: 2
+    text: "Tell me about a time you had to ship something under a lot of ambiguity."
+    answer:
+      required_points:
+        - "Situation and task set up concisely"
+        - "Specific actions you personally took"
+        - "Result, ideally quantified"
+        - "What you learned"
+
+  - key: iv-beh-failure
+    kind: interview
+    round: behavioural
+    rubric: interview_behavioural
+    topic_ids: [beh.failure]
+    difficulty: 2
+    text: "Describe a project that failed or went badly. What happened?"
+    answer:
+      required_points:
+        - "Honest situation without blaming others"
+        - "Your specific actions / decisions"
+        - "The outcome and its impact"
+        - "A genuine reflection and change in behaviour"
