@@ -69,6 +69,106 @@ export function getSkills(): Promise<{ topics: SkillTopic[] }> {
   return jsonFetch<{ topics: SkillTopic[] }>("/v1/skills");
 }
 
+// ---- Interview bot ----
+
+export type CreateInterviewBody = {
+  round: string;
+  persona: string;
+  planned_minutes: number;
+};
+export type CreatedInterview = { session_id: string; first_message: string };
+
+export function createInterview(body: CreateInterviewBody): Promise<CreatedInterview> {
+  return jsonFetch<CreatedInterview>("/v1/interviews", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export function endInterview(sessionId: string): Promise<{ status: string }> {
+  return jsonFetch(`/v1/interviews/${sessionId}/end`, { method: "POST" });
+}
+
+// A turn streams SSE (token then done); we collect the full reply here since the
+// interviewer line arrives as a single token. An Idempotency-Key makes retries safe.
+export async function sendTurn(
+  sessionId: string,
+  text: string,
+): Promise<{ reply: string; done: boolean }> {
+  const res = await fetch(`${API_BASE}/v1/interviews/${sessionId}/turns`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify({ text }),
+  });
+  if (!res.ok || !res.body) throw new Error(`Turn failed (${res.status})`);
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let reply = "";
+  let done = false;
+  let streamDone = false;
+  while (!streamDone) {
+    const chunk = await reader.read();
+    streamDone = chunk.done;
+    if (chunk.value) buffer += decoder.decode(chunk.value, { stream: true });
+    let sep = buffer.indexOf("\n\n");
+    while (sep !== -1) {
+      const parsed = parseEvent(buffer.slice(0, sep));
+      buffer = buffer.slice(sep + 2);
+      if (parsed?.event === "token") reply += String(parsed.data.text ?? "");
+      else if (parsed?.event === "done") done = Boolean(parsed.data.done);
+      sep = buffer.indexOf("\n\n");
+    }
+  }
+  return { reply, done };
+}
+
+export type ReportDimension = {
+  key: string;
+  weight: number;
+  score: number;
+  rationale: string;
+  evidence: string;
+  evidence_valid: boolean;
+};
+export type ReportQuestion = {
+  question_id: string;
+  question: string;
+  score: number;
+  summary: string;
+  model_answer: string;
+  dimensions: ReportDimension[];
+};
+export type InterviewReport = {
+  session_id: string;
+  judge_version: string;
+  overall: number;
+  weakest_dimension: string | null;
+  summary: string;
+  questions: ReportQuestion[];
+};
+
+// Scoring runs in a background worker; returns null (404) until the report exists.
+export async function getReport(sessionId: string): Promise<InterviewReport | null> {
+  const res = await fetch(`${API_BASE}/v1/interviews/${sessionId}/report`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Report failed (${res.status})`);
+  return (await res.json()) as InterviewReport;
+}
+
+export function submitFeedback(body: {
+  kind: string;
+  rating: string;
+  session_id?: string;
+  comment?: string;
+}): Promise<{ id: string }> {
+  return jsonFetch<{ id: string }>("/v1/feedback", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
 export async function createConversation(): Promise<string> {
   const res = await fetch(`${API_BASE}/v1/study/conversations`, {
     method: "POST",
