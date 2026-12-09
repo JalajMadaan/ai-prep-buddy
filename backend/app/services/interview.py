@@ -187,12 +187,14 @@ class InterviewService:
         for offset, entry in enumerate(transcript[start:]):
             idx = start + offset
             key = idempotency_key if entry["speaker"] == "candidate" else None
+            qid_raw = entry.get("q") or ""
             self._session.add(
                 Turn(
                     session_id=session_id,
                     idx=idx,
                     speaker=entry["speaker"],
                     text_masked=entry["text"],
+                    question_id=uuid.UUID(qid_raw) if qid_raw else None,
                     idempotency_key=key,
                 )
             )

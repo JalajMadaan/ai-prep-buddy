@@ -56,8 +56,8 @@ test-int:         ## Integration tests (requires `make up`)
 dev:              ## Run the API with reload on :8000 (docs at /docs)
 	$(UVDIR) uvicorn app.main:app --reload --port 8000
 
-worker:
-	@echo "make worker: arq worker lands in a later milestone"
+worker:           ## Run the arq worker (interview scoring, reports, nightly jobs)
+	$(UVDIR) arq app.workers.main.WorkerSettings
 
 ingest:           ## Build the knowledge base from content/ (needs `make up`)
 	$(UVDIR) python -m app.rag.ingest

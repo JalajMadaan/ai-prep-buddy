@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import AsyncIterator
+from contextlib import suppress
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -16,10 +17,14 @@ from app.agents.interview.checkpointer import interview_saver
 from app.agents.interview.llm import GroqInterviewLLM
 from app.agents.interview.state import InterviewLLM
 from app.api.deps import Principal, get_current_user
+from app.core.errors import NotFoundError
+from app.db.repositories.interview import InterviewReportRepository
 from app.db.repositories.users import UserRepository
 from app.db.session import get_session
+from app.evals.judge import JUDGE_VERSION
 from app.llm.gateway import Gateway
 from app.services.interview import InterviewService
+from app.workers.main import enqueue_score
 
 router = APIRouter(prefix="/v1/interviews", tags=["interviews"])
 
@@ -88,6 +93,10 @@ async def post_turn(
         reply, done = await service.turn(session_id, text=req.text, idempotency_key=idempotency_key)
         await session.commit()
 
+    if done:  # interview finished on this turn -> score it in the background
+        with suppress(Exception):
+            await enqueue_score(session_id)
+
     async def stream() -> AsyncIterator[str]:
         yield _sse("token", {"text": reply})
         yield _sse("done", {"done": done})
@@ -103,6 +112,9 @@ async def end_interview(
 ) -> dict[str, str]:
     status = await InterviewService(session, _llm_factory(), None).end(session_id)
     await session.commit()
+    if status == "ended":
+        with suppress(Exception):
+            await enqueue_score(session_id)
     return {"status": status}
 
 
@@ -114,3 +126,22 @@ async def get_interview(
 ) -> dict[str, Any]:
     transcript = await InterviewService(session, _llm_factory(), None).transcript(session_id)
     return {"session_id": str(session_id), "transcript": transcript}
+
+
+@router.get("/{session_id}/report")
+async def get_report(
+    session_id: UUID,
+    _user: Annotated[Principal, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, Any]:
+    report = await InterviewReportRepository(session).get(session_id, JUDGE_VERSION)
+    if report is None:
+        raise NotFoundError(f"No report for interview {session_id} yet")
+    return {
+        "session_id": str(session_id),
+        "judge_version": report.judge_version,
+        "overall": report.overall,
+        "weakest_dimension": report.weakest_dimension,
+        "summary": report.summary,
+        "questions": report.questions,
+    }

@@ -66,15 +66,14 @@ def build_interview_graph(
     async def ask_node(state: InterviewState) -> dict[str, Any]:
         item = state["plan"][state["current"]]
         line = await llm.say(intent="ask", question=item["text"])
-        return {"transcript": [*state["transcript"], {"speaker": "interviewer", "text": line}]}
+        entry = {"speaker": "interviewer", "text": line, "q": item["question_id"]}
+        return {"transcript": [*state["transcript"], entry]}
 
     async def await_answer_node(state: InterviewState) -> dict[str, Any]:
         item = state["plan"][state["current"]]
         answer = interrupt({"question": item["text"]})
-        return {
-            "pending_answer": answer,
-            "transcript": [*state["transcript"], {"speaker": "candidate", "text": answer}],
-        }
+        entry = {"speaker": "candidate", "text": answer, "q": item["question_id"]}
+        return {"pending_answer": answer, "transcript": [*state["transcript"], entry]}
 
     async def assess_node(state: InterviewState) -> dict[str, Any]:
         item = state["plan"][state["current"]]
@@ -91,11 +90,10 @@ def build_interview_graph(
         idx = state["current"]
         followups = dict(state["followups"])
         followups[idx] = followups.get(idx, 0) + 1
-        line = await llm.say(intent=intent, question=state["plan"][idx]["text"])
-        return {
-            "followups": followups,
-            "transcript": [*state["transcript"], {"speaker": "interviewer", "text": line}],
-        }
+        item = state["plan"][idx]
+        line = await llm.say(intent=intent, question=item["text"])
+        entry = {"speaker": "interviewer", "text": line, "q": item["question_id"]}
+        return {"followups": followups, "transcript": [*state["transcript"], entry]}
 
     async def follow_up_node(state: InterviewState) -> dict[str, Any]:
         return await _reprompt(state, "follow_up")
@@ -108,10 +106,8 @@ def build_interview_graph(
 
     async def wrap_up_node(state: InterviewState) -> dict[str, Any]:
         line = await llm.say(intent="wrap_up", question="")
-        return {
-            "done": True,
-            "transcript": [*state["transcript"], {"speaker": "interviewer", "text": line}],
-        }
+        entry = {"speaker": "interviewer", "text": line, "q": ""}
+        return {"done": True, "transcript": [*state["transcript"], entry]}
 
     decide = make_decider(now_fn)
 

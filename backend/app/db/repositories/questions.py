@@ -32,6 +32,13 @@ class RubricRepository:
         await self._session.flush()
         return rubric
 
+    async def get_by_name(self, name: str) -> Rubric | None:
+        """Return the highest-version rubric with this name (None if absent)."""
+        result = await self._session.execute(
+            select(Rubric).where(Rubric.name == name).order_by(Rubric.version.desc()).limit(1)
+        )
+        return result.scalars().first()
+
 
 class QuestionRepository:
     def __init__(self, session: AsyncSession) -> None:

@@ -8,6 +8,7 @@ from app.db.base import Base
 from app.db.models.chunk import Chunk
 from app.db.models.conversation import Conversation, Message
 from app.db.models.document import Document
+from app.db.models.interview_report import InterviewReport
 from app.db.models.interview_session import InterviewSession, Turn
 from app.db.models.question import Question, Rubric
 from app.db.models.quiz_session import QuizAnswer, QuizSession
@@ -20,6 +21,7 @@ __all__ = [
     "Chunk",
     "Conversation",
     "Document",
+    "InterviewReport",
     "InterviewSession",
     "Message",
     "Question",
