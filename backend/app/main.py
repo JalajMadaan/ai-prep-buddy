@@ -13,13 +13,17 @@ from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.api.admin import router as admin_router
 from app.api.health import router as health_router
+from app.api.interviews import router as interviews_router
 from app.api.quiz import router as quiz_router
 from app.api.skills import router as skills_router
 from app.api.study import router as study_router
 from app.config import get_settings
 from app.core.errors import register_exception_handlers
+from app.core.eventloop import configure_event_loop
 from app.core.logging import setup_logging
 from app.core.middleware import request_id_middleware
+
+configure_event_loop()  # psycopg async needs a SelectorEventLoop on Windows (no-op on Linux)
 
 
 def create_app() -> FastAPI:
@@ -43,6 +47,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_router)
     app.include_router(quiz_router)
     app.include_router(skills_router)
+    app.include_router(interviews_router)
 
     # /metrics + per-route latency histograms (hidden from the OpenAPI schema).
     Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
