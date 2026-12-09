@@ -8,7 +8,7 @@ UVEVAL := uv run --project backend --group evals
 
 .PHONY: setup fmt lint type test check \
         up down ps migrate revision prompts-sync dev worker test-int ingest import-questions \
-        import-rubrics eval-retrieval eval-fast eval-full eval-sim eval-agreement
+        import-rubrics eval-retrieval eval-fast eval-full eval-sim eval-agreement eval-promptfoo
 
 # ---------- Working now (M0-T1) ----------
 setup:            ## Install deps and git hooks
@@ -77,8 +77,17 @@ import-questions: ## Import the seed question bank (needs `make up`)
 import-rubrics:   ## Import interview round rubrics (needs `make up`)
 	$(UVDIR) python -m app.interview.rubrics
 
-eval-fast:        ## PR-sized eval subset (Ragas on a few golden items)
-	$(UVEVAL) python evals/ragas_run.py --limit 5
+# promptfoo suites hit the eval-only API; start it first with EVAL_MODE=true
+# (see evals/promptfoo/README.md). npx fetches promptfoo on first use.
+eval-promptfoo:   ## promptfoo interviewer + study suites (needs API :8000, EVAL_MODE=true)
+	npx --yes promptfoo@latest eval -c evals/promptfoo/interviewer.yaml
+	npx --yes promptfoo@latest eval -c evals/promptfoo/study.yaml
 
-eval-full:        ## Full eval suite (all answerable golden items)
+eval-fast:        ## PR-sized eval subset (Ragas subset + promptfoo behaviour suites)
+	$(UVEVAL) python evals/ragas_run.py --limit 5
+	$(MAKE) eval-promptfoo
+
+eval-full:        ## Full eval suite (all golden items + promptfoo + red team)
 	$(UVEVAL) python evals/ragas_run.py --limit 0
+	$(MAKE) eval-promptfoo
+	npx --yes promptfoo@latest eval -c evals/promptfoo/redteam.yaml

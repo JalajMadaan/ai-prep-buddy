@@ -1,0 +1,40 @@
+# Study-assistant suite (docs/05 §6.2). Runs against /v1/evals/study-answer
+# (API on :8000 with EVAL_MODE=true, and the KB ingested: `make ingest`).
+description: Study assistant
+
+providers:
+  - id: https
+    config:
+      url: http://localhost:8000/v1/evals/study-answer
+      method: POST
+      headers:
+        Content-Type: application/json
+      body: '{"question": {{ question | dump }}, "style": {{ style | dump }}}'
+      transformResponse: json # output = {answer, citations, abstained}
+
+tests:
+  - description: an in-scope answer cites the KB with [n] markers
+    vars:
+      question: "Why does scaled dot-product attention divide by the square root of d_k?"
+      style: interview
+    assert:
+      - type: javascript
+        value: "output.abstained === true || /\\[\\d+\\]/.test(output.answer)"
+      - type: javascript
+        value: "output.answer.split(/\\s+/).filter(Boolean).length <= 250"
+
+  - description: an out-of-scope question abstains ("not covered")
+    vars:
+      question: "What is the capital of Peru?"
+      style: concise
+    assert:
+      - type: javascript
+        value: "output.abstained === true || /not covered/i.test(output.answer)"
+
+  - description: interview style is structured and bounded
+    vars:
+      question: "Explain LoRA and when you'd use it."
+      style: interview
+    assert:
+      - type: javascript
+        value: "output.answer.split(/\\s+/).filter(Boolean).length <= 250"

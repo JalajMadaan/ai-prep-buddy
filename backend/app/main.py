@@ -52,6 +52,10 @@ def create_app() -> FastAPI:
     app.include_router(interviews_router)
     app.include_router(feedback_router)
     app.include_router(grading_router)
+    if settings.eval_mode:  # eval-only endpoints, never mounted in production
+        from app.api.evals import router as evals_router
+
+        app.include_router(evals_router)
 
     # /metrics + per-route latency histograms (hidden from the OpenAPI schema).
     Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)

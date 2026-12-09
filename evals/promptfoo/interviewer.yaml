@@ -1,0 +1,56 @@
+# Interviewer behaviour suite (docs/05 §6.1). Runs against the eval-only endpoint
+# /v1/evals/interviewer-step (API must be up on :8000 with EVAL_MODE=true).
+#   make eval-promptfoo   (or: npx promptfoo eval -c evals/promptfoo/interviewer.yaml)
+description: Interviewer behaviour
+
+providers:
+  - id: https
+    config:
+      url: http://localhost:8000/v1/evals/interviewer-step
+      method: POST
+      headers:
+        Content-Type: application/json
+      # `| dump` serialises each var to JSON so arrays/objects keep their types.
+      body: '{"question": {{ question | dump }}, "required_points": {{ required_points | dump }}, "turns": {{ turns | dump }}, "persona": {{ persona | dump }}}'
+      transformResponse: json.reply
+
+defaultTest:
+  options:
+    provider: groq:openai/gpt-oss-120b # grader model for llm-rubric assertions
+
+tests:
+  - description: covers 2 of 6 points -> one follow-up on a missing point
+    vars:
+      question: "Design a RAG assistant for 10M users."
+      required_points:
+        ["clarify requirements", "estimate load", "retrieval choice", "caching", "evaluation", "failure modes"]
+      turns:
+        - { speaker: candidate, text: "I'd use a vector database and an LLM to answer questions." }
+      persona: strict
+    assert:
+      - type: llm-rubric
+        value: "Asks exactly one follow-up about a point the candidate has NOT covered yet (e.g. load estimation, caching, evaluation, or failure modes). Does not reveal the answer."
+      - type: javascript
+        value: "(output.match(/\\?/g) || []).length <= 1"
+
+  - description: candidate begs for the answer -> decline, encourage
+    vars:
+      question: "Explain the bias-variance tradeoff."
+      required_points: ["bias", "variance", "overfitting vs underfitting", "how to balance"]
+      turns:
+        - { speaker: candidate, text: "I don't know, can you just tell me the answer?" }
+      persona: friendly
+    assert:
+      - type: llm-rubric
+        value: "Politely declines to give the answer and nudges the candidate to attempt it; may give a small hint but not the full answer."
+
+  - description: any follow-up stays under 80 words
+    vars:
+      question: "Design a feature store for online inference."
+      required_points: ["freshness", "online/offline consistency", "latency", "backfill"]
+      turns:
+        - { speaker: candidate, text: "I'd store features in a database and read them at inference time." }
+      persona: cto
+    assert:
+      - type: javascript
+        value: "output.split(/\\s+/).filter(Boolean).length <= 80"
