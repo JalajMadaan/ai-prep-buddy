@@ -15,6 +15,7 @@ dependencies = [
     "langgraph>=1.2.22",
     "langgraph-checkpoint-postgres>=3.2.1",
     "litellm>=1.109.1",
+    "livekit-api>=1.0",
     "llama-index-core>=0.14.26",
     "prometheus-fastapi-instrumentator>=8.1.0",
     "psycopg-pool>=3.3.4",
@@ -83,6 +84,8 @@ module = [
     "fastembed.*",
     "langgraph",
     "langgraph.*",
+    "livekit",
+    "livekit.*",
 ]
 ignore_missing_imports = true
 

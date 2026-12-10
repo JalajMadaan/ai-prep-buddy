@@ -5,9 +5,10 @@
 UVDIR  := uv run --directory backend
 UVPROJ := uv run --project backend
 UVEVAL := uv run --project backend --group evals
+UVVOICE := uv run --project backend --group voice
 
 .PHONY: setup fmt lint type test check \
-        up down ps migrate revision prompts-sync dev worker test-int ingest import-questions \
+        up down ps migrate revision prompts-sync dev worker voice test-int ingest import-questions \
         import-rubrics eval-retrieval eval-fast eval-full eval-sim eval-agreement eval-promptfoo \
         eval-dspy-judge eval-compare eval-gate
 
@@ -59,6 +60,9 @@ dev:              ## Run the API with reload on :8000 (docs at /docs)
 
 worker:           ## Run the arq worker (interview scoring, reports, nightly jobs)
 	$(UVDIR) arq app.workers.main.WorkerSettings
+
+voice:            ## Run the LiveKit voice agent (needs --group voice + LiveKit keys)
+	$(UVVOICE) python -m voice_agent dev
 
 ingest:           ## Build the knowledge base from content/ (needs `make up`)
 	$(UVDIR) python -m app.rag.ingest

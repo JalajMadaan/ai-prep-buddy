@@ -96,6 +96,16 @@ class Settings(BaseSettings):
     review_sample_rate: float = 0.10  # fraction of scored sessions sent to human review
     quality_window_days: int = 7  # window for the dashboard quality panel
 
+    # ---------- Voice (M5) ----------
+    livekit_url: str = ""  # wss://<project>.livekit.cloud
+    livekit_api_key: str = ""
+    livekit_api_secret: str = ""
+    livekit_token_ttl_minutes: int = 30  # room-join token lifetime
+    deepgram_api_key: str = ""  # streaming STT (M5-T2)
+    azure_speech_key: str = ""  # Neural TTS (M5-T2)
+    azure_speech_region: str = ""
+    azure_tts_voice: str = "en-IN-NeerjaNeural"
+
     # ---------- Budgets and quotas ----------
     budget_usd_per_user_day: float = 0.50
     budget_usd_global_day: float = 3.00

@@ -20,6 +20,7 @@ from app.api.quality import router as quality_router
 from app.api.quiz import router as quiz_router
 from app.api.skills import router as skills_router
 from app.api.study import router as study_router
+from app.api.voice import router as voice_router
 from app.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.eventloop import configure_event_loop
@@ -54,6 +55,7 @@ def create_app() -> FastAPI:
     app.include_router(feedback_router)
     app.include_router(grading_router)
     app.include_router(quality_router)
+    app.include_router(voice_router)
     if settings.eval_mode:  # eval-only endpoints, never mounted in production
         from app.api.evals import router as evals_router
 
