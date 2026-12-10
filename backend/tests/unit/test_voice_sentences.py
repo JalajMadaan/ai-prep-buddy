@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.voice.sentences import SentenceAggregator
+from app.voice.sentences import SentenceAggregator, tts_safe
 
 
 def test_emits_sentences_as_they_complete() -> None:
@@ -38,3 +38,11 @@ def test_decimal_numbers_do_not_split_mid_sentence() -> None:
     # "1.2s" has a period but no following whitespace, so it is not a boundary.
     agg = SentenceAggregator()
     assert agg.push("Target 1.2s to first audio. ") == ["Target 1.2s to first audio."]
+
+
+def test_tts_safe_spells_out_xml_special_chars() -> None:
+    # The `<` would break Azure's SSML (400); it must be spelled out.
+    assert tts_safe("Target < 1.2s") == "Target less than 1.2s"
+    assert tts_safe("a > b & c") == "a greater than b and c"
+    assert "<" not in tts_safe("x<y") and ">" not in tts_safe("x>y")
+    assert tts_safe("no specials here") == "no specials here"

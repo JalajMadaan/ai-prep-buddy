@@ -27,7 +27,7 @@ from app.llm.gateway import Gateway
 from app.voice.driver import VoiceInterviewDriver
 from app.voice.glossary import build_keyterms
 from app.voice.questions import load_voice_plan
-from app.voice.sentences import SentenceAggregator
+from app.voice.sentences import SentenceAggregator, tts_safe
 
 
 def _quiet_noisy_loggers() -> None:
@@ -58,7 +58,7 @@ class InterviewVoiceAgent(Agent):
 
     async def on_enter(self) -> None:
         # Open the interview with the first question.
-        await self.session.say(self._driver.opening())
+        await self.session.say(tts_safe(self._driver.opening()))
 
     async def llm_node(
         self, chat_ctx: Any, tools: Any, model_settings: Any
@@ -77,10 +77,10 @@ class InterviewVoiceAgent(Agent):
             return
         agg = SentenceAggregator()
         for sentence in agg.push(line):
-            yield sentence
+            yield tts_safe(sentence)
         tail = agg.flush()
         if tail:
-            yield tail
+            yield tts_safe(tail)
 
 
 def prewarm(proc: JobProcess) -> None:

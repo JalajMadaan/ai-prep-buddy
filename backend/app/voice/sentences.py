@@ -42,3 +42,14 @@ class SentenceAggregator:
         tail = self._buf.strip()
         self._buf = ""
         return tail or None
+
+
+def tts_safe(text: str) -> str:
+    """Spell out XML-special characters before sending text to SSML-based TTS.
+
+    Azure Neural TTS wraps text in SSML, so a raw ``<`` (e.g. a question that says
+    "Target < 1.2s") produces invalid SSML and a 400. Spelling them out also reads
+    more naturally aloud ("less than 1.2s").
+    """
+    replaced = text.replace("&", " and ").replace("<", " less than ").replace(">", " greater than ")
+    return " ".join(replaced.split())  # collapse the doubled spaces we introduced
