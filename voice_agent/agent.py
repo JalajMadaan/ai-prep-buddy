@@ -67,7 +67,12 @@ class InterviewVoiceAgent(Agent):
         # the interviewer's line to TTS sentence-by-sentence for lower latency.
         user_msgs = [m for m in chat_ctx.items if getattr(m, "role", None) == "user"]
         candidate_text = user_msgs[-1].text_content if user_msgs else ""
-        line = await self._driver.reply(candidate_text or "")
+        try:
+            line = await self._driver.reply(candidate_text or "")
+        except Exception as exc:  # e.g. a transient Groq rate-limit — don't kill the session
+            logger.error("voice_reply_failed", error=str(exc))
+            yield "Sorry, I hit a brief snag. Could you say that again?"
+            return
         if not line:
             return
         agg = SentenceAggregator()
@@ -117,10 +122,11 @@ async def entrypoint(ctx: JobContext) -> None:
             speech_region=s.azure_speech_region,
         ),
         # VAD-based turn taking with room to think before a pause ends the turn.
-        # The smarter LiveKit turn-detector model is wired in M5-T4.
+        # Longer min delay = fewer mid-answer commits (each commit = an LLM call,
+        # and the free Groq tier is 8k tok/min). The smart turn detector is M5-T4.
         turn_detection="vad",
-        min_endpointing_delay=0.8,
-        max_endpointing_delay=6.0,
+        min_endpointing_delay=1.5,
+        max_endpointing_delay=8.0,
     )
     logger.info("voice_interview_start", room=getattr(ctx.room, "name", "?"))
     await session.start(agent=InterviewVoiceAgent(driver), room=ctx.room)
