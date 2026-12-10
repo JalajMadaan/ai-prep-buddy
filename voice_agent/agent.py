@@ -17,7 +17,7 @@ from collections.abc import AsyncIterable
 from typing import Any
 
 from livekit.agents import Agent, AgentSession, JobContext, JobProcess
-from livekit.plugins import azure, deepgram, silero
+from livekit.plugins import azure, deepgram, openai, silero
 
 from app.agents.interview.llm import GroqInterviewLLM
 from app.config import get_settings
@@ -59,30 +59,36 @@ class InterviewVoiceAgent(Agent):
 
 
 def prewarm(proc: JobProcess) -> None:
-    """Load the ONNX models on the worker's MAIN thread, before any job runs.
+    """Load Silero VAD on the worker's MAIN thread, before any job runs.
 
-    Loading Silero VAD / the turn detector inside ``entrypoint`` (the job thread)
-    blocks the async loop (~800 ms) and the turn-detector InferenceRunner must be
-    registered on the main thread — so we do it here and stash it in ``userdata``.
+    Loading it inside ``entrypoint`` (the job thread) blocks the async loop
+    ~800 ms; doing it here keeps audio/turn handling responsive.
     """
     proc.userdata["vad"] = silero.VAD.load(min_silence_duration=0.6)
-    try:
-        from livekit.plugins.turn_detector.english import EnglishModel
 
-        proc.userdata["turn_detection"] = EnglishModel()
-    except Exception as exc:  # model files missing / plugin unavailable
-        logger.warning("turn_detector_unavailable_fallback_vad", error=str(exc))
-        proc.userdata["turn_detection"] = "vad"
+
+def _pipeline_llm(settings: Any) -> Any:
+    """A real LLM the AgentSession needs to run its reply step.
+
+    The session skips generation entirely when ``llm is None``; our ``llm_node``
+    override then never runs. So we give it a Groq-backed LLM to satisfy that,
+    but ``llm_node`` ignores it and drives the interview engine instead. (It is
+    the fallback only if the engine override ever fails.)
+    """
+    return openai.LLM(
+        model=settings.llm_fast_model.removeprefix("groq/") or "openai/gpt-oss-20b",
+        api_key=settings.groq_api_key,
+        base_url="https://api.groq.com/openai/v1",
+    )
 
 
 async def entrypoint(ctx: JobContext) -> None:
     await ctx.connect()
     s = get_settings()
     driver = VoiceInterviewDriver(GroqInterviewLLM(Gateway()), load_voice_plan())
-    # Prefer the prewarmed models; fall back to inline load if prewarm didn't run.
     vad = ctx.proc.userdata.get("vad") or silero.VAD.load(min_silence_duration=0.6)
-    turn_detection = ctx.proc.userdata.get("turn_detection", "vad")
     session = AgentSession(
+        llm=_pipeline_llm(s),
         vad=vad,
         stt=deepgram.STT(keyterm=build_keyterms(), api_key=s.deepgram_api_key),
         tts=azure.TTS(
@@ -90,9 +96,9 @@ async def entrypoint(ctx: JobContext) -> None:
             speech_key=s.azure_speech_key,
             speech_region=s.azure_speech_region,
         ),
-        turn_detection=turn_detection,
-        # Give the candidate room to think before we treat a pause as end-of-turn
-        # (tuned properly in M5-T4). Stops it from cutting in on "So…", "the…".
+        # VAD-based turn taking with room to think before a pause ends the turn.
+        # The smarter LiveKit turn-detector model is wired in M5-T4.
+        turn_detection="vad",
         min_endpointing_delay=0.8,
         max_endpointing_delay=6.0,
     )
