@@ -97,6 +97,9 @@ class Settings(BaseSettings):
     quality_window_days: int = 7  # window for the dashboard quality panel
 
     # ---------- Voice (M5) ----------
+    # Which STT/TTS stack the agent instantiates (ADR 0002): "managed" = Deepgram
+    # + Azure (free tiers, best quality); "local" = open-source fallback.
+    voice_profile: Literal["managed", "local"] = "managed"
     livekit_url: str = ""  # wss://<project>.livekit.cloud
     livekit_api_key: str = ""
     livekit_api_secret: str = ""

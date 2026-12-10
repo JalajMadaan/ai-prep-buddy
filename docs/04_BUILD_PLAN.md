@@ -258,6 +258,7 @@ Ten milestones, about 16 weeks at 15–20 hours a week. Each milestone ends with
 - **Build:** agent session with Silero VAD, Deepgram streaming STT (keyterms from a glossary generated from the topic taxonomy and question bank), Azure Neural TTS (selectable voice including Indian English), LiveKit turn-detector model. The reply step calls the **interview engine** (not a raw LLM) and streams sentences to TTS.
 - **AC:** a full voice interview runs end to end locally; transcript turns saved like chat turns.
 - **Learn:** cascaded vs speech-to-speech; why the engine is transport-agnostic.
+- **Delivery note (2026-12-10):** split into (a) **offline cores** — `app/voice/glossary.py` (STT keyterms) and `app/voice/sentences.py` (stream sentences to TTS), built + unit-tested with no keys; and (b) **live pipeline wiring** (the LiveKit `AgentSession` with the Deepgram/Azure/Silero/turn-detector plugins) which needs the `voice` dependency group installed and the owner's LiveKit/Deepgram/Azure free-tier keys. Provider choice is a `VOICE_PROFILE` switch (managed now, open-source fallback). Glossary source + provider decision recorded in **ADR 0002** (no standalone taxonomy file exists, so keyterms derive from question-bank `topic_ids` + a curated seed).
 
 ### M5-T3 Barge-in and history trimming
 - **Build:** interruptions enabled; on interruption, keep only the words actually spoken in history.

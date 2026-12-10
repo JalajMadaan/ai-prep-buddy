@@ -1,0 +1,55 @@
+# Voice STT keyterm seed (M5-T2). AI jargon that streaming STT tends to mangle;
+# fed to Deepgram as keyterms alongside terms derived from the question bank's
+# topic_ids. Keep terms as they are spoken (acronyms in their usual casing).
+# Add terms here as the knowledge base grows.
+terms:
+  - QLoRA
+  - LoRA
+  - NF4
+  - quantization
+  - HNSW
+  - BM25
+  - RRF
+  - reciprocal rank fusion
+  - cross-encoder
+  - bi-encoder
+  - reranker
+  - reranking
+  - embeddings
+  - cosine similarity
+  - chunking
+  - faithfulness
+  - hallucination
+  - grounding
+  - citations
+  - abstention
+  - RAG
+  - retrieval augmented generation
+  - Ragas
+  - Qdrant
+  - LlamaIndex
+  - LangGraph
+  - LiteLLM
+  - Deepgram
+  - Silero
+  - LiveKit
+  - FSRS
+  - spaced repetition
+  - Elo
+  - IRT
+  - attention
+  - softmax
+  - logits
+  - temperature
+  - top-p
+  - top-k
+  - KV cache
+  - tokenizer
+  - fine-tuning
+  - DPO
+  - SFT
+  - RLHF
+  - vLLM
+  - prompt injection
+  - rubric
+  - quadratic weighted kappa
