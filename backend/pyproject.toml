@@ -84,6 +84,7 @@ warn_unused_configs = true
 [[tool.mypy.overrides]]
 module = [
     "uuid6",
+    "azure.storage.blob.aio",
     "prometheus_client",
     "prometheus_fastapi_instrumentator",
     "litellm",

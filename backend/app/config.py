@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     qdrant_api_key: str = ""
     blob_backend: Literal["local", "azure"] = "local"
     blob_local_dir: str = "./.data/blobs"
+    azure_storage_connection_string: str = ""  # only used when blob_backend="azure"
+    blob_container: str = "resumes"  # Azure container / local subdir name
 
     # ---------- LLM providers and aliases ----------
     gemini_api_key: str = ""
