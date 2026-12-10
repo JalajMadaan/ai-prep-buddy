@@ -1,0 +1,93 @@
+name: Evals
+
+# Eval gate on PRs that touch prompts, retrieval, agents, the LLM gateway or the
+# eval code itself; nightly full suite on the default branch. The gate itself is
+# pure logic over evals/thresholds.yaml + the committed run-log, so it runs with
+# no secrets; the live eval subset runs only when a model key is configured.
+on:
+  pull_request:
+    paths:
+      - 'backend/app/prompts/**'
+      - 'backend/app/rag/**'
+      - 'backend/app/agents/**'
+      - 'backend/app/llm/**'
+      - 'backend/app/evals/**'
+      - 'evals/**'
+  schedule:
+    - cron: '0 3 * * *'  # 03:00 UTC nightly
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Eval gate
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      # Mapped from the secret so step `if:` can check presence (secrets can't be
+      # read directly in `if:`). Empty when the secret is unset -> live run skipped.
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --project backend --group evals
+
+      - name: Eval fast (live subset, only if a model key is configured)
+        if: env.GROQ_API_KEY != ''
+        continue-on-error: true
+        run: make eval-fast
+
+      - name: Gate
+        shell: bash
+        run: |
+          set -o pipefail
+          uv run --project backend python evals/gate.py | tee gate_report.md
+
+      - name: Job summary
+        if: always()
+        shell: bash
+        run: cat gate_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: PR comment
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr comment "${{ github.event.pull_request.number }}" --body-file gate_report.md
+
+  nightly:
+    name: Nightly full suite
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    env:
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --project backend --group evals
+
+      - name: Eval full (needs model key + infra; skipped otherwise)
+        if: env.GROQ_API_KEY != ''
+        continue-on-error: true
+        run: make eval-full
+
+      - name: Gate
+        shell: bash
+        run: |
+          set -o pipefail
+          uv run --project backend python evals/gate.py | tee gate_report.md
+
+      - name: Job summary
+        if: always()
+        shell: bash
+        run: cat gate_report.md >> "$GITHUB_STEP_SUMMARY"
