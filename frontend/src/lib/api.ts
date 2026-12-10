@@ -89,6 +89,23 @@ export function endInterview(sessionId: string): Promise<{ status: string }> {
   return jsonFetch(`/v1/interviews/${sessionId}/end`, { method: "POST" });
 }
 
+// ---- Voice interview (M5) ----
+
+export type VoiceToken = {
+  token: string;
+  url: string;
+  room: string;
+  identity: string;
+  ttl_seconds: number;
+};
+
+export function getVoiceToken(sessionId: string): Promise<VoiceToken> {
+  return jsonFetch<VoiceToken>("/v1/voice/token", {
+    method: "POST",
+    body: JSON.stringify({ session_id: sessionId }),
+  });
+}
+
 // A turn streams SSE (token then done); we collect the full reply here since the
 // interviewer line arrives as a single token. An Idempotency-Key makes retries safe.
 export async function sendTurn(
