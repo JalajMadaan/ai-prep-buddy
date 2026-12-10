@@ -13,6 +13,7 @@ Run it:  uv run --project backend --group voice python -m voice_agent console
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterable
 from typing import Any
 
@@ -28,6 +29,25 @@ from app.voice.glossary import build_keyterms
 from app.voice.questions import load_voice_plan
 from app.voice.sentences import SentenceAggregator
 
+
+def _quiet_noisy_loggers() -> None:
+    """Silence LiteLLM/httpx DEBUG spam.
+
+    In console mode these log at DEBUG via a synchronous rich handler, which
+    floods the terminal AND blocks the agent's audio loop (~130 ms per print).
+    We keep our own structlog ``llm_call`` lines (cost/latency) — those are ours.
+    """
+    for name in ("litellm", "LiteLLM", "httpx", "httpcore", "openai"):
+        logging.getLogger(name).setLevel(logging.WARNING)
+    try:
+        import litellm
+
+        litellm.suppress_debug_info = True
+    except Exception:  # pragma: no cover - best effort
+        pass
+
+
+_quiet_noisy_loggers()
 logger = get_logger("voice_agent")
 
 
