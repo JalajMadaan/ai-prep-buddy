@@ -195,6 +195,22 @@ export function getGradingStats(): Promise<GradingStats> {
   return jsonFetch<GradingStats>("/v1/admin/grading/stats");
 }
 
+export type QualitySummary = {
+  window_days: number;
+  feedback: {
+    fairness_total: number;
+    fair_rate: number | null;
+    followup_total: number;
+    followup_bad_rate: number | null;
+  };
+  judge: { reports: number; mean_overall: number | null };
+  review_queue: { items: number; graded_items: number; backlog: number; sample_rate: number };
+};
+
+export function getQualitySummary(days = 7): Promise<QualitySummary> {
+  return jsonFetch<QualitySummary>(`/v1/quality/summary?days=${days}`);
+}
+
 export async function createConversation(): Promise<string> {
   const res = await fetch(`${API_BASE}/v1/study/conversations`, {
     method: "POST",

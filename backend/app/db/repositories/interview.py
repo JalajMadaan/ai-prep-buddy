@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.interview_report import InterviewReport
@@ -46,6 +47,16 @@ class InterviewReportRepository:
         report.questions = questions
         await self._session.flush()
         return report
+
+    async def aggregate_since(self, since: datetime) -> tuple[int, float | None]:
+        """(#reports, mean overall) created since ``since`` — for the quality panel."""
+        result = await self._session.execute(
+            select(func.count(), func.avg(InterviewReport.overall)).where(
+                InterviewReport.created_at >= since
+            )
+        )
+        count, mean = result.one()
+        return int(count), (float(mean) if mean is not None else None)
 
     async def turns(self, session_id: uuid.UUID) -> Sequence[Turn]:
         result = await self._session.execute(

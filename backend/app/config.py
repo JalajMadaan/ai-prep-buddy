@@ -92,6 +92,9 @@ class Settings(BaseSettings):
     langfuse_secret_key: str = ""
     langfuse_host: str = "https://cloud.langfuse.com"
     otel_exporter_otlp_endpoint: str = ""
+    # Online quality monitoring (M4-T9).
+    review_sample_rate: float = 0.10  # fraction of scored sessions sent to human review
+    quality_window_days: int = 7  # window for the dashboard quality panel
 
     # ---------- Budgets and quotas ----------
     budget_usd_per_user_day: float = 0.50

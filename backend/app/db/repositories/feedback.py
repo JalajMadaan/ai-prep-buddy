@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.feedback import Feedback
@@ -34,3 +36,12 @@ class FeedbackRepository:
         self._session.add(feedback)
         await self._session.flush()
         return feedback
+
+    async def counts_since(self, since: datetime) -> dict[tuple[str, str], int]:
+        """Feedback counts grouped by (kind, rating) since ``since`` (for the panel)."""
+        result = await self._session.execute(
+            select(Feedback.kind, Feedback.rating, func.count())
+            .where(Feedback.created_at >= since)
+            .group_by(Feedback.kind, Feedback.rating)
+        )
+        return {(kind, rating): int(count) for kind, rating, count in result.all()}
