@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterable
 from typing import Any
 
-from livekit.agents import Agent, AgentSession, JobContext
+from livekit.agents import Agent, AgentSession, JobContext, JobProcess
 from livekit.plugins import azure, deepgram, silero
 
 from app.agents.interview.llm import GroqInterviewLLM
@@ -58,30 +58,43 @@ class InterviewVoiceAgent(Agent):
             yield tail
 
 
-def _turn_detection() -> Any:
-    """LiveKit turn-detector model (better endpointing); fall back to VAD."""
+def prewarm(proc: JobProcess) -> None:
+    """Load the ONNX models on the worker's MAIN thread, before any job runs.
+
+    Loading Silero VAD / the turn detector inside ``entrypoint`` (the job thread)
+    blocks the async loop (~800 ms) and the turn-detector InferenceRunner must be
+    registered on the main thread — so we do it here and stash it in ``userdata``.
+    """
+    proc.userdata["vad"] = silero.VAD.load(min_silence_duration=0.6)
     try:
         from livekit.plugins.turn_detector.english import EnglishModel
 
-        return EnglishModel()
+        proc.userdata["turn_detection"] = EnglishModel()
     except Exception as exc:  # model files missing / plugin unavailable
         logger.warning("turn_detector_unavailable_fallback_vad", error=str(exc))
-        return "vad"
+        proc.userdata["turn_detection"] = "vad"
 
 
 async def entrypoint(ctx: JobContext) -> None:
     await ctx.connect()
     s = get_settings()
     driver = VoiceInterviewDriver(GroqInterviewLLM(Gateway()), load_voice_plan())
+    # Prefer the prewarmed models; fall back to inline load if prewarm didn't run.
+    vad = ctx.proc.userdata.get("vad") or silero.VAD.load(min_silence_duration=0.6)
+    turn_detection = ctx.proc.userdata.get("turn_detection", "vad")
     session = AgentSession(
-        vad=silero.VAD.load(min_silence_duration=0.6),  # a little patience for thinking pauses
+        vad=vad,
         stt=deepgram.STT(keyterm=build_keyterms(), api_key=s.deepgram_api_key),
         tts=azure.TTS(
             voice=s.azure_tts_voice,
             speech_key=s.azure_speech_key,
             speech_region=s.azure_speech_region,
         ),
-        turn_detection=_turn_detection(),
+        turn_detection=turn_detection,
+        # Give the candidate room to think before we treat a pause as end-of-turn
+        # (tuned properly in M5-T4). Stops it from cutting in on "So…", "the…".
+        min_endpointing_delay=0.8,
+        max_endpointing_delay=6.0,
     )
     logger.info("voice_interview_start", room=getattr(ctx.room, "name", "?"))
     await session.start(agent=InterviewVoiceAgent(driver), room=ctx.room)

@@ -26,9 +26,9 @@ def main() -> int:
         )
         return 1
 
-    from voice_agent.agent import entrypoint
+    from voice_agent.agent import entrypoint, prewarm
 
-    cli.run_app(WorkerOptions(entrypoint_fnc=entrypoint))
+    cli.run_app(WorkerOptions(entrypoint_fnc=entrypoint, prewarm_fnc=prewarm))
     return 0
 
 
