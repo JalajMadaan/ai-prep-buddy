@@ -15,11 +15,14 @@ from typing import Any
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
+from app.core.injection import wrap_untrusted
 from app.core.logging import get_logger
 from app.core.pii import mask_pii
 from app.db.models.profile import Profile
 from app.llm.gateway import Gateway
 from app.prompts.registry import render_prompt
+from app.services.injection import InjectionGuard
 
 logger = get_logger("services.resume")
 
@@ -55,11 +58,22 @@ def profile_status(profile: Profile | None) -> str:
 
 
 class ResumeService:
-    def __init__(self, session: AsyncSession, gateway: Gateway | None = None) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        gateway: Gateway | None = None,
+        guard: InjectionGuard | None = None,
+    ) -> None:
         # gateway is only needed for extraction (the worker); the upload/read
         # endpoints construct this service without one.
         self._session = session
         self._gateway = gateway
+        s = get_settings()
+        self._injection_enabled = s.injection_check_enabled
+        if guard is not None:
+            self._guard = guard
+        else:
+            self._guard = InjectionGuard(gateway, use_llm=s.injection_llm_enabled)
 
     async def mark_processing(self, user_id: uuid.UUID, blob_key: str) -> Profile:
         """Record the uploaded blob and clear old facts (status -> processing)."""
@@ -73,11 +87,26 @@ class ResumeService:
         return profile
 
     async def facts_from_text(self, raw_text: str) -> ResumeFacts:
-        """Mask the text, then have the LLM extract structured facts from it."""
+        """Mask, screen for injection, then extract facts from fenced untrusted text.
+
+        Order is privacy- and safety-critical: mask first (no raw PII to the LLM),
+        then screen for injection (telemetry), then extract from the text wrapped
+        in a nonce fence so a planted instruction can't escape its data block.
+        Detection is logged but does not block extraction — framing is the defence.
+        """
         if self._gateway is None:
             raise RuntimeError("ResumeService needs a gateway to extract facts")
         masked = mask_pii(raw_text)
-        prompt = render_prompt("resume_extract", 1, resume_text=masked)
+        if self._injection_enabled:
+            verdict = await self._guard.check(masked)
+            if verdict.detected:
+                logger.warning(
+                    "injection_detected",
+                    kind="resume",
+                    source=verdict.source,
+                    reasons=verdict.reasons,
+                )
+        prompt = render_prompt("resume_extract", 2, resume_text=wrap_untrusted(masked))
         return await self._gateway.structured(
             [{"role": "user", "content": prompt}], ResumeFacts, alias="fast"
         )

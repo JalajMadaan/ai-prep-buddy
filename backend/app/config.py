@@ -131,6 +131,12 @@ class Settings(BaseSettings):
     voice_filler_enabled: bool = True
     voice_filler_threshold_seconds: float = 0.7
 
+    # ---------- Injection defence (M6-T2) ----------
+    # The heuristic always runs (free, deterministic). The LLM classifier adds a
+    # paraphrase-robust check but costs a call; disable it to extract without it.
+    injection_check_enabled: bool = True
+    injection_llm_enabled: bool = True
+
     # ---------- Budgets and quotas ----------
     budget_usd_per_user_day: float = 0.50
     budget_usd_global_day: float = 3.00
