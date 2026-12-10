@@ -45,6 +45,13 @@ evals = [
     "langchain-openai>=1.8.1",
     "ragas>=0.4.4",
 ]
+voice = [
+    "livekit-agents>=1.0",
+    "livekit-plugins-azure>=1.9.1",
+    "livekit-plugins-deepgram>=1.9.1",
+    "livekit-plugins-silero>=1.9.1",
+    "livekit-plugins-turn-detector>=1.9.1",
+]
 
 # No [build-system]: this is a virtual (application) project. uv manages the
 # environment and dependencies but does not build/install `app` as a package;
