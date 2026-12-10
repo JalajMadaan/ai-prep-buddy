@@ -15,10 +15,12 @@ from collections.abc import Callable
 
 from app.agents.interview.state import InterviewLLM, PlanItem
 from app.evals.interviewer_step import interviewer_step
+from app.voice.turn_taking import is_thinking_request
 
 _OPENING = "Hi, thanks for joining. I'll ask a few questions and follow up as we go. Let's start. "
 _MOVE_ON = "Thanks. Let's move on. "
 _CLOSING = "That's all the questions I had. Thanks — I'll put together your feedback."
+_THINKING_ACK = "Sure, take your time."
 
 
 class VoiceInterviewDriver:
@@ -62,6 +64,10 @@ class VoiceInterviewDriver:
         if self.done:
             return None
         text = candidate_text.strip()
+        # Thinking pause: acknowledge and wait. Don't run the engine or record it
+        # as an answer — otherwise "give me a sec" gets scored as a weak response.
+        if is_thinking_request(text):
+            return _THINKING_ACK
         self._q_turns.append({"speaker": "candidate", "text": text})
         self.transcript.append({"speaker": "candidate", "text": text})
 

@@ -68,6 +68,18 @@ async def test_weak_answer_triggers_followup_not_advance() -> None:
     assert d.transcript[-1]["speaker"] == "interviewer"
 
 
+async def test_thinking_request_acknowledged_without_scoring() -> None:
+    # A weak-LLM driver would emit a "[...]" follow-up if the engine ran; the
+    # thinking ack proves it short-circuited before assessing the filler.
+    d = VoiceInterviewDriver(_FakeLLM(strong=False), _plan(2), now_fn=lambda: 0.0)
+    d.opening()
+    before = list(d.transcript)
+    line = await d.reply("umm, give me a sec")
+    assert line == "Sure, take your time."
+    assert not d.done  # still on question 0
+    assert d.transcript == before  # filler not recorded as an answer
+
+
 def test_empty_plan_rejected() -> None:
     with pytest.raises(ValueError):
         VoiceInterviewDriver(_FakeLLM(strong=True), [])
