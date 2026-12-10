@@ -117,6 +117,13 @@ class Settings(BaseSettings):
     voice_endpointing_max_delay: float = 8.0
     voice_min_interruption_words: int = 2
     voice_min_interruption_duration: float = 0.5
+    # Latency instrumentation (M5-T5). The worker pushes one sample per turn into
+    # a capped Redis list that the dashboard reads; target is the p95 end-of-
+    # speech-to-first-audio we aim for now (<1.2s after M7). voice_metrics_port
+    # (0 = off) optionally exposes the worker's Prometheus histograms.
+    voice_latency_sample_cap: int = 500
+    voice_latency_target_seconds: float = 1.5
+    voice_metrics_port: int = 0
 
     # ---------- Budgets and quotas ----------
     budget_usd_per_user_day: float = 0.50

@@ -6,7 +6,7 @@ A token is a capability, so we only mint one for the caller's own interview:
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
@@ -18,6 +18,7 @@ from app.core.errors import ForbiddenError, NotFoundError
 from app.db.models.interview_session import InterviewSession
 from app.db.session import get_session
 from app.services.voice import VoiceService
+from app.services.voice_latency import VoiceLatencyStore
 
 router = APIRouter(prefix="/v1/voice", tags=["voice"])
 
@@ -55,3 +56,11 @@ async def token(
         identity=minted.identity,
         ttl_seconds=minted.ttl_seconds,
     )
+
+
+@router.get("/latency/summary")
+async def latency_summary(
+    _user: Annotated[Principal, Depends(get_current_user)],
+) -> dict[str, Any]:
+    """p50/p95/p99 end-of-speech-to-first-audio over the recent-turns window."""
+    return await VoiceLatencyStore.from_settings().summary()

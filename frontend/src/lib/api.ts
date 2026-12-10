@@ -207,6 +207,23 @@ export type QualitySummary = {
   review_queue: { items: number; graded_items: number; backlog: number; sample_rate: number };
 };
 
+export type VoiceLatencySummary = {
+  count: number;
+  target_ms: number | null;
+  response_ms: { p50: number | null; p95: number | null; p99: number | null };
+  stage_mean_ms: {
+    eou_delay: number | null;
+    transcription_delay: number | null;
+    engine_ttft: number | null;
+    tts_ttfb: number | null;
+  };
+  meets_target: boolean;
+};
+
+export function getVoiceLatencySummary(): Promise<VoiceLatencySummary> {
+  return jsonFetch<VoiceLatencySummary>(`/v1/voice/latency/summary`);
+}
+
 export function getQualitySummary(days = 7): Promise<QualitySummary> {
   return jsonFetch<QualitySummary>(`/v1/quality/summary?days=${days}`);
 }

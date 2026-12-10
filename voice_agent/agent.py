@@ -13,20 +13,26 @@ Run it:  uv run --project backend --group voice python -m voice_agent console
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import time
 from collections.abc import AsyncIterable
 from typing import Any
 
 from livekit.agents import Agent, AgentSession, JobContext, JobProcess
 from livekit.plugins import azure, deepgram, openai, silero
 
+from app.adapters.monitoring import get_monitor
 from app.agents.interview.llm import GroqInterviewLLM
 from app.config import get_settings
 from app.core.logging import get_logger
+from app.core.metrics import observe_turn_latency
 from app.llm.gateway import Gateway
+from app.services.voice_latency import VoiceLatencyStore
 from app.voice.barge_in import interruption_log_fields, interruption_settings
 from app.voice.driver import VoiceInterviewDriver
 from app.voice.glossary import build_keyterms
+from app.voice.latency import TurnLatency, TurnLatencyBuilder
 from app.voice.questions import load_voice_plan
 from app.voice.sentences import SentenceAggregator, tts_safe
 
@@ -53,9 +59,10 @@ logger = get_logger("voice_agent")
 
 
 class InterviewVoiceAgent(Agent):
-    def __init__(self, driver: VoiceInterviewDriver) -> None:
+    def __init__(self, driver: VoiceInterviewDriver, latency: TurnLatencyBuilder) -> None:
         super().__init__(instructions="You are a technical interviewer for AI/ML engineering roles.")
         self._driver = driver
+        self._latency = latency
 
     async def on_enter(self) -> None:
         # Open the interview with the first question.
@@ -68,6 +75,7 @@ class InterviewVoiceAgent(Agent):
         # the interviewer's line to TTS sentence-by-sentence for lower latency.
         user_msgs = [m for m in chat_ctx.items if getattr(m, "role", None) == "user"]
         candidate_text = user_msgs[-1].text_content if user_msgs else ""
+        start = time.perf_counter()
         try:
             line = await self._driver.reply(candidate_text or "")
         except Exception as exc:  # e.g. a transient Groq rate-limit — don't kill the session
@@ -76,6 +84,9 @@ class InterviewVoiceAgent(Agent):
             return
         if not line:
             return
+        # Engine think-time to first sentence: livekit emits no LLMMetrics for a
+        # custom llm_node, so we time it ourselves and feed the latency builder.
+        self._latency.add_engine_ttft(time.perf_counter() - start)
         agg = SentenceAggregator()
         for sentence in agg.push(line):
             yield tts_safe(sentence)
@@ -88,9 +99,19 @@ def prewarm(proc: JobProcess) -> None:
     """Load Silero VAD on the worker's MAIN thread, before any job runs.
 
     Loading it inside ``entrypoint`` (the job thread) blocks the async loop
-    ~800 ms; doing it here keeps audio/turn handling responsive.
+    ~800 ms; doing it here keeps audio/turn handling responsive. Also start the
+    worker's Prometheus exposition (once per process) if a port is configured.
     """
     proc.userdata["vad"] = silero.VAD.load(min_silence_duration=0.6)
+    port = get_settings().voice_metrics_port
+    if port:
+        try:
+            from prometheus_client import start_http_server
+
+            start_http_server(port)
+            logger.info("voice_metrics_exposed", port=port)
+        except Exception as exc:  # pragma: no cover - best effort, never block a job
+            logger.warning("voice_metrics_expose_failed", error=str(exc))
 
 
 def _pipeline_llm(settings: Any) -> Any:
@@ -157,5 +178,56 @@ async def entrypoint(ctx: JobContext) -> None:
 
         ev.speech_handle.add_done_callback(_on_done)
 
-    logger.info("voice_interview_start", room=getattr(ctx.room, "name", "?"))
-    await session.start(agent=InterviewVoiceAgent(driver), room=ctx.room)
+    # --- Latency instrumentation (M5-T5) ------------------------------------
+    room_name = getattr(ctx.room, "name", "?")
+    latency = TurnLatencyBuilder()
+    monitor = get_monitor(s)
+    try:
+        store: VoiceLatencyStore | None = VoiceLatencyStore.from_settings(s)
+    except Exception as exc:  # pragma: no cover - telemetry must never block the call
+        logger.warning("voice_latency_store_unavailable", error=str(exc))
+        store = None
+
+    async def _persist(turn: TurnLatency) -> None:
+        if store is None:
+            return
+        try:
+            await store.record(turn)
+        except Exception as exc:  # telemetry must never break the interview
+            logger.warning("voice_latency_record_failed", error=str(exc))
+
+    @session.on("metrics_collected")
+    def _on_metrics(ev: Any) -> None:
+        # EOU + TTS come from livekit; engine TTFT is fed by llm_node. A turn
+        # completes when the first audio (TTS TTFB) lands after an EOU anchor.
+        m = ev.metrics
+        mtype = getattr(m, "type", "")
+        turn: TurnLatency | None = None
+        if mtype == "eou_metrics":
+            latency.add_eou(
+                eou_delay=getattr(m, "end_of_utterance_delay", 0.0),
+                transcription_delay=getattr(m, "transcription_delay", 0.0),
+            )
+        elif mtype == "tts_metrics":
+            turn = latency.add_tts_ttfb(getattr(m, "ttfb", 0.0))
+        if turn is None:
+            return
+        observe_turn_latency(turn)
+        response_ms = round(turn.response_latency * 1000)
+        logger.info(
+            "voice_latency",
+            room=room_name,
+            response_ms=response_ms,
+            eou_ms=round(turn.eou_delay * 1000),
+            engine_ms=round(turn.engine_ttft * 1000),
+            tts_ms=round(turn.tts_ttfb * 1000),
+        )
+        # PII-safe: only the numeric latency + room name (not transcript text).
+        monitor.record_score("voice_response_latency_ms", response_ms, session_id=room_name)
+        try:
+            asyncio.create_task(_persist(turn))
+        except RuntimeError:  # pragma: no cover - no running loop (shouldn't happen)
+            pass
+
+    logger.info("voice_interview_start", room=room_name)
+    await session.start(agent=InterviewVoiceAgent(driver, latency), room=ctx.room)
