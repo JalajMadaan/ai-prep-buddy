@@ -19,20 +19,22 @@ import time
 from collections.abc import AsyncIterable
 from typing import Any
 
-from livekit.agents import Agent, AgentSession, JobContext, JobProcess
+from livekit.agents import Agent, AgentSession, JobContext, JobProcess, stt, tts
 from livekit.plugins import azure, deepgram, openai, silero
 
 from app.adapters.monitoring import get_monitor
 from app.agents.interview.llm import GroqInterviewLLM
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.core.logging import get_logger
 from app.core.metrics import observe_turn_latency
 from app.llm.gateway import Gateway
 from app.services.voice_latency import VoiceLatencyStore
 from app.voice.barge_in import interruption_log_fields, interruption_settings
 from app.voice.driver import VoiceInterviewDriver
+from app.voice.filler import pick_filler
 from app.voice.glossary import build_keyterms
 from app.voice.latency import TurnLatency, TurnLatencyBuilder
+from app.voice.providers import plan_providers
 from app.voice.questions import load_voice_plan
 from app.voice.sentences import SentenceAggregator, tts_safe
 
@@ -59,10 +61,20 @@ logger = get_logger("voice_agent")
 
 
 class InterviewVoiceAgent(Agent):
-    def __init__(self, driver: VoiceInterviewDriver, latency: TurnLatencyBuilder) -> None:
+    def __init__(
+        self,
+        driver: VoiceInterviewDriver,
+        latency: TurnLatencyBuilder,
+        *,
+        filler_enabled: bool,
+        filler_threshold: float,
+    ) -> None:
         super().__init__(instructions="You are a technical interviewer for AI/ML engineering roles.")
         self._driver = driver
         self._latency = latency
+        self._filler_enabled = filler_enabled
+        self._filler_threshold = filler_threshold
+        self._turn_index = 0
 
     async def on_enter(self) -> None:
         # Open the interview with the first question.
@@ -76,17 +88,36 @@ class InterviewVoiceAgent(Agent):
         user_msgs = [m for m in chat_ctx.items if getattr(m, "role", None) == "user"]
         candidate_text = user_msgs[-1].text_content if user_msgs else ""
         start = time.perf_counter()
+        # Race the engine against the filler threshold: if it's slow to produce
+        # the first sentence, speak a short acknowledgement to cover the dead air
+        # (shield so the timeout doesn't cancel the in-flight engine call).
+        task: asyncio.Task[str | None] = asyncio.ensure_future(
+            self._driver.reply(candidate_text or "")
+        )
+        ttft_recorded = False
         try:
-            line = await self._driver.reply(candidate_text or "")
+            try:
+                line = await asyncio.wait_for(
+                    asyncio.shield(task), timeout=self._filler_threshold
+                )
+            except asyncio.TimeoutError:
+                if self._filler_enabled:
+                    self._turn_index += 1
+                    self._latency.add_engine_ttft(time.perf_counter() - start)
+                    ttft_recorded = True
+                    yield tts_safe(pick_filler(self._turn_index))
+                line = await task
         except Exception as exc:  # e.g. a transient Groq rate-limit — don't kill the session
             logger.error("voice_reply_failed", error=str(exc))
             yield "Sorry, I hit a brief snag. Could you say that again?"
             return
+        # Engine think-time to first spoken output: livekit emits no LLMMetrics
+        # for a custom llm_node, so we time it ourselves (at the filler if one
+        # was said, else now) and feed the latency builder.
+        if not ttft_recorded:
+            self._latency.add_engine_ttft(time.perf_counter() - start)
         if not line:
             return
-        # Engine think-time to first sentence: livekit emits no LLMMetrics for a
-        # custom llm_node, so we time it ourselves and feed the latency builder.
-        self._latency.add_engine_ttft(time.perf_counter() - start)
         agg = SentenceAggregator()
         for sentence in agg.push(line):
             yield tts_safe(sentence)
@@ -129,6 +160,57 @@ def _pipeline_llm(settings: Any) -> Any:
     )
 
 
+def _build_stt(s: Settings, vad: Any) -> Any:
+    """STT with automatic fallback (Deepgram primary -> Azure Speech).
+
+    Both are biased with our jargon glossary (Deepgram ``keyterm``, Azure
+    ``phrase_list``). A single provider is returned directly; two or more are
+    wrapped in a ``FallbackAdapter`` that retries the next on failure.
+    """
+    providers: list[Any] = []
+    for name in plan_providers(s).stt:
+        if name == "deepgram":
+            providers.append(deepgram.STT(keyterm=build_keyterms(), api_key=s.deepgram_api_key))
+        elif name == "azure":
+            providers.append(
+                azure.STT(
+                    speech_key=s.azure_speech_key,
+                    speech_region=s.azure_speech_region,
+                    phrase_list=build_keyterms(),
+                )
+            )
+    if not providers:
+        raise RuntimeError("no STT provider configured (set DEEPGRAM_API_KEY or AZURE_SPEECH_KEY)")
+    if len(providers) == 1:
+        return providers[0]
+    return stt.FallbackAdapter(providers, vad=vad)
+
+
+def _build_tts(s: Settings) -> Any:
+    """TTS with a fallback chain (Azure Neural now; OSS voice deferred, ADR 0003).
+
+    No open-source TTS plugin is installed, so the chain is Azure-only today. The
+    ``FallbackAdapter`` structure is kept so adding an OSS voice under the
+    ``local`` profile is a one-line change; ``providers.plan_providers`` decides
+    the order.
+    """
+    providers: list[Any] = []
+    for name in plan_providers(s).tts:
+        if name == "azure":
+            providers.append(
+                azure.TTS(
+                    voice=s.azure_tts_voice,
+                    speech_key=s.azure_speech_key,
+                    speech_region=s.azure_speech_region,
+                )
+            )
+    if not providers:
+        raise RuntimeError("no TTS provider configured (set AZURE_SPEECH_KEY)")
+    if len(providers) == 1:
+        return providers[0]
+    return tts.FallbackAdapter(providers)
+
+
 async def entrypoint(ctx: JobContext) -> None:
     await ctx.connect()
     s = get_settings()
@@ -137,12 +219,8 @@ async def entrypoint(ctx: JobContext) -> None:
     session = AgentSession(
         llm=_pipeline_llm(s),
         vad=vad,
-        stt=deepgram.STT(keyterm=build_keyterms(), api_key=s.deepgram_api_key),
-        tts=azure.TTS(
-            voice=s.azure_tts_voice,
-            speech_key=s.azure_speech_key,
-            speech_region=s.azure_speech_region,
-        ),
+        stt=_build_stt(s, vad),
+        tts=_build_tts(s),
         # One unified turn-handling policy. 1.9 replaced the standalone
         # turn_detection=/min_endpointing_delay=/min_interruption_* kwargs with
         # this TurnHandlingOptions dict (plain dict == the TypedDict at runtime).
@@ -230,4 +308,10 @@ async def entrypoint(ctx: JobContext) -> None:
             pass
 
     logger.info("voice_interview_start", room=room_name)
-    await session.start(agent=InterviewVoiceAgent(driver, latency), room=ctx.room)
+    agent = InterviewVoiceAgent(
+        driver,
+        latency,
+        filler_enabled=s.voice_filler_enabled,
+        filler_threshold=s.voice_filler_threshold_seconds,
+    )
+    await session.start(agent=agent, room=ctx.room)

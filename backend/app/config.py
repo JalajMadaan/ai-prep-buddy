@@ -124,6 +124,10 @@ class Settings(BaseSettings):
     voice_latency_sample_cap: int = 500
     voice_latency_target_seconds: float = 1.5
     voice_metrics_port: int = 0
+    # Filler (M5-T6): if the engine takes longer than the threshold to produce
+    # its first sentence, speak a short acknowledgement to cover the dead air.
+    voice_filler_enabled: bool = True
+    voice_filler_threshold_seconds: float = 0.7
 
     # ---------- Budgets and quotas ----------
     budget_usd_per_user_day: float = 0.50
