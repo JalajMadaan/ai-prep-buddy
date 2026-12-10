@@ -10,7 +10,7 @@ UVVOICE := uv run --project backend --group voice
 .PHONY: setup fmt lint type test check \
         up down ps migrate revision prompts-sync dev worker voice test-int ingest import-questions \
         import-rubrics eval-retrieval eval-fast eval-full eval-sim eval-agreement eval-promptfoo \
-        eval-dspy-judge eval-compare eval-gate
+        eval-dspy-judge eval-compare eval-gate eval-asr
 
 # ---------- Working now (M0-T1) ----------
 setup:            ## Install deps and git hooks
@@ -84,6 +84,9 @@ eval-compare:     ## Paired-bootstrap compare the two latest runs: make eval-com
 
 eval-gate:        ## Fail if recorded evals breach a threshold or regress vs the last main run
 	$(UVPROJ) python evals/gate.py
+
+eval-asr:         ## ASR WER eval (with/without keyterms, needs --group evals) -> evals/reports/
+	$(UVEVAL) python evals/asr/run.py
 
 import-questions: ## Import the seed question bank (needs `make up`)
 	$(UVDIR) python -m app.quiz.importer

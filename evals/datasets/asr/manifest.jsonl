@@ -1,0 +1,33 @@
+# ASR eval manifest (M5-T7). One jargon-heavy utterance per line.
+# Record each `audio` clip (see README), then fill hyp_with_keyterms /
+# hyp_without_keyterms by transcribing with Deepgram twice. Target: 100 lines.
+{"id": "asr-0001", "audio": "audio/asr-0001.wav", "domain": "fine-tuning", "reference": "We quantized the model to four bit and fine tuned it with QLoRA to fit a single consumer GPU."}
+{"id": "asr-0002", "audio": "audio/asr-0002.wav", "domain": "fine-tuning", "reference": "LoRA adds low rank adapters so you only train a tiny fraction of the weights."}
+{"id": "asr-0003", "audio": "audio/asr-0003.wav", "domain": "alignment", "reference": "After supervised fine tuning we aligned the model with DPO instead of full RLHF."}
+{"id": "asr-0004", "audio": "audio/asr-0004.wav", "domain": "retrieval", "reference": "Our hybrid retriever blends BM25 sparse scores with dense embeddings from bge small."}
+{"id": "asr-0005", "audio": "audio/asr-0005.wav", "domain": "retrieval", "reference": "Qdrant builds an HNSW graph so approximate nearest neighbor search stays fast at scale."}
+{"id": "asr-0006", "audio": "audio/asr-0006.wav", "domain": "retrieval", "reference": "We rerank the top fifty candidates with a cross encoder before passing context to the LLM."}
+{"id": "asr-0007", "audio": "audio/asr-0007.wav", "domain": "retrieval", "reference": "Cosine similarity over normalized embeddings gave better recall than dot product here."}
+{"id": "asr-0008", "audio": "audio/asr-0008.wav", "domain": "serving", "reference": "vLLM uses paged attention and a KV cache to raise throughput without blowing up memory."}
+{"id": "asr-0009", "audio": "audio/asr-0009.wav", "domain": "serving", "reference": "Speculative decoding drafts tokens with a small model and verifies them with the large one."}
+{"id": "asr-0010", "audio": "audio/asr-0010.wav", "domain": "serving", "reference": "We route cheap calls to gpt oss twenty b and hard ones to the hundred and twenty b model."}
+{"id": "asr-0011", "audio": "audio/asr-0011.wav", "domain": "rag", "reference": "The RAG pipeline chunks documents, embeds them, and cites sources in the final answer."}
+{"id": "asr-0012", "audio": "audio/asr-0012.wav", "domain": "rag", "reference": "We measure faithfulness and context precision with Ragas on a golden question set."}
+{"id": "asr-0013", "audio": "audio/asr-0013.wav", "domain": "evals", "reference": "A calibrated LLM judge scores each answer against a rubric, and we track agreement with humans."}
+{"id": "asr-0014", "audio": "audio/asr-0014.wav", "domain": "evals", "reference": "We gate the pull request with a paired bootstrap so a noisy drop in WER doesn't fail the build."}
+{"id": "asr-0015", "audio": "audio/asr-0015.wav", "domain": "agents", "reference": "The interview agent is a LangGraph state machine with a Postgres checkpointer for durability."}
+{"id": "asr-0016", "audio": "audio/asr-0016.wav", "domain": "agents", "reference": "DSPy optimized our judge prompt against labeled grades instead of us hand tuning it."}
+{"id": "asr-0017", "audio": "audio/asr-0017.wav", "domain": "voice", "reference": "LiveKit carries the WebRTC audio while Deepgram streams the transcript to our engine."}
+{"id": "asr-0018", "audio": "audio/asr-0018.wav", "domain": "voice", "reference": "Silero VAD detects speech, and the turn detector decides when the candidate has finished."}
+{"id": "asr-0019", "audio": "audio/asr-0019.wav", "domain": "voice", "reference": "Azure Neural TTS wraps the text in SSML, so a raw less than sign breaks synthesis."}
+{"id": "asr-0020", "audio": "audio/asr-0020.wav", "domain": "observability", "reference": "Langfuse stores traces and scores while LiteLLM records cost and latency per call."}
+{"id": "asr-0021", "audio": "audio/asr-0021.wav", "domain": "architecture", "reference": "The embeddings run on fastembed with ONNX on CPU, so we avoid a GPU dependency."}
+{"id": "asr-0022", "audio": "audio/asr-0022.wav", "domain": "training", "reference": "Backpropagation computes the gradient and the optimizer updates weights by the learning rate."}
+{"id": "asr-0023", "audio": "audio/asr-0023.wav", "domain": "training", "reference": "We watched the validation loss and perplexity to catch overfitting during fine tuning."}
+{"id": "asr-0024", "audio": "audio/asr-0024.wav", "domain": "nlp", "reference": "The tokenizer splits text into subword units before the transformer sees any logits."}
+{"id": "asr-0025", "audio": "audio/asr-0025.wav", "domain": "nlp", "reference": "A softmax over the attention scores gives the weights the model uses to mix token values."}
+{"id": "asr-0026", "audio": "audio/asr-0026.wav", "domain": "serving", "reference": "We serve the quantized checkpoint on Modal and keep p ninety five latency under two seconds."}
+{"id": "asr-0027", "audio": "audio/asr-0027.wav", "domain": "retrieval", "reference": "FAISS was fine locally but we moved to Qdrant for sparse dense hybrid search in production."}
+{"id": "asr-0028", "audio": "audio/asr-0028.wav", "domain": "prompting", "reference": "Chain of thought helped reasoning, but we cap the hidden tokens to stay inside the rate limit."}
+{"id": "asr-0029", "audio": "audio/asr-0029.wav", "domain": "data", "reference": "We dedupe eval examples against the fine tuning set so there is no train test leakage."}
+{"id": "asr-0030", "audio": "audio/asr-0030.wav", "domain": "alignment", "reference": "Temperature and top p control sampling diversity at inference without retraining the model."}
