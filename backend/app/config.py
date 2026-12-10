@@ -108,6 +108,15 @@ class Settings(BaseSettings):
     azure_speech_key: str = ""  # Neural TTS (M5-T2)
     azure_speech_region: str = ""
     azure_tts_voice: str = "en-IN-NeerjaNeural"
+    # Turn-taking + barge-in (M5-T3). Endpointing: how long a pause must last
+    # before the candidate's turn is considered done (fixed VAD mode for now;
+    # the smart turn-detector is M5-T4). Interruption: the candidate must speak
+    # at least this many words / this long before the agent stops, so a
+    # backchannel ("uh", "yeah") doesn't count as a barge-in.
+    voice_endpointing_min_delay: float = 1.5
+    voice_endpointing_max_delay: float = 8.0
+    voice_min_interruption_words: int = 2
+    voice_min_interruption_duration: float = 0.5
 
     # ---------- Budgets and quotas ----------
     budget_usd_per_user_day: float = 0.50

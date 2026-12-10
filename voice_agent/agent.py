@@ -24,6 +24,7 @@ from app.agents.interview.llm import GroqInterviewLLM
 from app.config import get_settings
 from app.core.logging import get_logger
 from app.llm.gateway import Gateway
+from app.voice.barge_in import interruption_log_fields, interruption_settings
 from app.voice.driver import VoiceInterviewDriver
 from app.voice.glossary import build_keyterms
 from app.voice.questions import load_voice_plan
@@ -121,12 +122,40 @@ async def entrypoint(ctx: JobContext) -> None:
             speech_key=s.azure_speech_key,
             speech_region=s.azure_speech_region,
         ),
-        # VAD-based turn taking with room to think before a pause ends the turn.
-        # Longer min delay = fewer mid-answer commits (each commit = an LLM call,
-        # and the free Groq tier is 8k tok/min). The smart turn detector is M5-T4.
-        turn_detection="vad",
-        min_endpointing_delay=1.5,
-        max_endpointing_delay=8.0,
+        # One unified turn-handling policy. 1.9 replaced the standalone
+        # turn_detection=/min_endpointing_delay=/min_interruption_* kwargs with
+        # this TurnHandlingOptions dict (plain dict == the TypedDict at runtime).
+        # VAD turn-taking with room to think before a pause ends the turn (longer
+        # min delay = fewer mid-answer commits, each of which is a Groq call on an
+        # 8k tok/min tier). Barge-in is enabled with a word/duration gate so a
+        # backchannel ("uh", "yeah") doesn't stop the interviewer. Tunables live
+        # in config. The smart turn-detector model is M5-T4.
+        turn_handling={
+            "turn_detection": "vad",
+            "endpointing": {
+                "mode": "fixed",
+                "min_delay": s.voice_endpointing_min_delay,
+                "max_delay": s.voice_endpointing_max_delay,
+            },
+            "interruption": interruption_settings(
+                s.voice_min_interruption_words,
+                s.voice_min_interruption_duration,
+            ),
+        },
     )
+
+    @session.on("speech_created")
+    def _log_interruptions(ev: Any) -> None:
+        # One log line per interruption. There is no dedicated interruption event,
+        # so we attach a done-callback to each interviewer speech; when it finishes
+        # we report what was actually spoken before the cut (the framework trims
+        # the committed history to the audio that played — that is the trimming).
+        def _on_done(handle: Any) -> None:
+            fields = interruption_log_fields(handle)
+            if fields:
+                logger.info("voice_interruption", **fields)
+
+        ev.speech_handle.add_done_callback(_on_done)
+
     logger.info("voice_interview_start", room=getattr(ctx.room, "name", "?"))
     await session.start(agent=InterviewVoiceAgent(driver), room=ctx.room)
