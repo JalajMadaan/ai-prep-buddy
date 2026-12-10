@@ -13,7 +13,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 
-import { createInterview, endInterview, getVoiceToken, type VoiceToken } from "@/lib/api";
+import { createInterview, getVoiceToken, type VoiceToken } from "@/lib/api";
 
 const ROUNDS = [
   { value: "genai_system_design", label: "GenAI system design" },
@@ -90,7 +90,6 @@ export default function VoicePage() {
   const [persona, setPersona] = useState<string>(PERSONAS[0].value);
   const [minutes, setMinutes] = useState(15);
 
-  const [sessionId, setSessionId] = useState<string | null>(null);
   const [creds, setCreds] = useState<VoiceToken | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,8 +98,12 @@ export default function VoicePage() {
     setBusy(true);
     setError(null);
     try {
-      const interview = await createInterview({ round, persona, planned_minutes: minutes });
-      setSessionId(interview.session_id);
+      const interview = await createInterview({
+        round,
+        persona,
+        planned_minutes: minutes,
+        mode: "voice",
+      });
       setCreds(await getVoiceToken(interview.session_id));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not start the voice interview");
@@ -109,17 +112,10 @@ export default function VoicePage() {
     }
   }
 
-  async function leave() {
-    const id = sessionId;
+  // Just disconnect: the agent persists the transcript and triggers scoring when
+  // the room closes (so we don't score an empty session by ending it early here).
+  function leave() {
     setCreds(null);
-    setSessionId(null);
-    if (id) {
-      try {
-        await endInterview(id);
-      } catch {
-        // best-effort: the interview will time out server-side anyway
-      }
-    }
   }
 
   return (

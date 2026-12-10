@@ -61,6 +61,25 @@ class InterviewService:
         mode: str = "chat",
         job_post_id: uuid.UUID | None = None,
     ) -> tuple[InterviewSession, str]:
+        if mode == "voice":
+            # The voice agent drives its own plan and persists the transcript +
+            # plan at the end of the call (services/voice_transcript), so we skip
+            # the chat engine entirely here — no plan query, no opening turn, no
+            # checkpoint to collide with what the agent writes back.
+            session = InterviewSession(
+                user_id=user_id,
+                round=round_type,
+                persona=persona,
+                planned_minutes=planned_minutes,
+                mode="voice",
+                job_post_id=job_post_id,
+                status="active",
+                plan=[],
+            )
+            self._session.add(session)
+            await self._session.flush()
+            return session, ""
+
         approved = [
             q
             for q in await QuestionRepository(self._session).list(status="approved", limit=500)

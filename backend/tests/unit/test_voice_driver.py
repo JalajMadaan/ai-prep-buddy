@@ -80,6 +80,16 @@ async def test_thinking_request_acknowledged_without_scoring() -> None:
     assert d.transcript == before  # filler not recorded as an answer
 
 
+async def test_candidate_turns_are_tagged_with_question_id() -> None:
+    # Scoring groups answers by question_id, so each candidate transcript entry
+    # must carry the id of the question it answered.
+    d = VoiceInterviewDriver(_FakeLLM(strong=False), _plan(2), now_fn=lambda: 0.0)
+    d.opening()
+    await d.reply("an answer to the first question")
+    candidate_turns = [t for t in d.transcript if t["speaker"] == "candidate"]
+    assert candidate_turns and candidate_turns[-1]["q"] == "q0"
+
+
 def test_empty_plan_rejected() -> None:
     with pytest.raises(ValueError):
         VoiceInterviewDriver(_FakeLLM(strong=True), [])

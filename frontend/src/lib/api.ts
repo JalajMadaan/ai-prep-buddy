@@ -75,6 +75,7 @@ export type CreateInterviewBody = {
   round: string;
   persona: string;
   planned_minutes: number;
+  mode?: "chat" | "voice";
 };
 export type CreatedInterview = { session_id: string; first_message: string };
 

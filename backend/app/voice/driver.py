@@ -68,8 +68,11 @@ class VoiceInterviewDriver:
         # as an answer — otherwise "give me a sec" gets scored as a weak response.
         if is_thinking_request(text):
             return _THINKING_ACK
+        # Tag the answer with the question it belongs to so the transcript can be
+        # scored per question later (scoring groups candidate turns by question_id).
+        qid = self._plan[self._idx]["question_id"]
         self._q_turns.append({"speaker": "candidate", "text": text})
-        self.transcript.append({"speaker": "candidate", "text": text})
+        self.transcript.append({"speaker": "candidate", "text": text, "q": qid})
 
         question = self._plan[self._idx]
         line = await interviewer_step(

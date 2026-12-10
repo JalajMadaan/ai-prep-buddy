@@ -1,40 +1,30 @@
-"""arq worker entrypoint + a helper to enqueue jobs from the API.
+"""arq worker entrypoint + re-exported enqueue helpers.
 
-Run with ``make worker`` (``arq app.workers.main.WorkerSettings``). The API
-enqueues jobs via :func:`enqueue_score`.
+Run with ``make worker`` (``arq app.workers.main.WorkerSettings``). Enqueue
+helpers live in :mod:`app.workers.enqueue` (importable without the event-loop
+policy change below); they're re-exported here for the existing API imports.
 """
 
 from __future__ import annotations
 
-import uuid
 from collections.abc import Callable
 from typing import ClassVar
 
-from arq import create_pool
-from arq.connections import RedisSettings
-
-from app.config import get_settings
 from app.core.eventloop import configure_event_loop
-from app.workers.tasks import score_session
+from app.workers.enqueue import (
+    _redis_settings,
+    enqueue_persist_voice_transcript,
+    enqueue_score,
+)
+from app.workers.tasks import persist_voice_transcript, score_session
 
 configure_event_loop()  # psycopg async needs a SelectorEventLoop on Windows
 
-
-def _redis_settings() -> RedisSettings:
-    return RedisSettings.from_dsn(get_settings().redis_url)
-
-
-async def enqueue_score(session_id: uuid.UUID) -> None:
-    """Enqueue a scoring job for a finished interview."""
-    pool = await create_pool(_redis_settings())
-    try:
-        await pool.enqueue_job("score_session", str(session_id))
-    finally:
-        await pool.aclose()
+__all__ = ["WorkerSettings", "enqueue_persist_voice_transcript", "enqueue_score"]
 
 
 class WorkerSettings:
     """arq worker config (discovered by the ``arq`` CLI)."""
 
-    functions: ClassVar[list[Callable[..., object]]] = [score_session]
+    functions: ClassVar[list[Callable[..., object]]] = [score_session, persist_voice_transcript]
     redis_settings = _redis_settings()

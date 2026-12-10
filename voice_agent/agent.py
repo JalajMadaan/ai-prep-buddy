@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+import uuid
 from collections.abc import AsyncIterable
 from typing import Any
 
@@ -37,6 +38,18 @@ from app.voice.latency import TurnLatency, TurnLatencyBuilder
 from app.voice.providers import plan_providers
 from app.voice.questions import load_voice_plan
 from app.voice.sentences import SentenceAggregator, tts_safe
+from app.workers.enqueue import enqueue_persist_voice_transcript
+
+
+def _session_id_from_room(room_name: str) -> uuid.UUID | None:
+    """Recover the interview session id from the room name ``interview-<uuid>``."""
+    prefix = "interview-"
+    if not room_name.startswith(prefix):
+        return None
+    try:
+        return uuid.UUID(room_name[len(prefix) :])
+    except ValueError:
+        return None
 
 
 def _quiet_noisy_loggers() -> None:
@@ -214,7 +227,8 @@ def _build_tts(s: Settings) -> Any:
 async def entrypoint(ctx: JobContext) -> None:
     await ctx.connect()
     s = get_settings()
-    driver = VoiceInterviewDriver(GroqInterviewLLM(Gateway()), load_voice_plan())
+    plan = load_voice_plan()
+    driver = VoiceInterviewDriver(GroqInterviewLLM(Gateway()), plan)
     vad = ctx.proc.userdata.get("vad") or silero.VAD.load(min_silence_duration=0.6)
     session = AgentSession(
         llm=_pipeline_llm(s),
@@ -256,8 +270,25 @@ async def entrypoint(ctx: JobContext) -> None:
 
         ev.speech_handle.add_done_callback(_on_done)
 
-    # --- Latency instrumentation (M5-T5) ------------------------------------
+    # --- Persist the transcript at end of call so it gets scored ------------
+    # The room is interview-<session_id>; at shutdown we hand the plan + the
+    # in-memory transcript to an arq job that writes the turns and scores them
+    # (DB work stays in the worker, off the agent's event loop).
     room_name = getattr(ctx.room, "name", "?")
+    sid = _session_id_from_room(room_name)
+
+    async def _persist_transcript() -> None:
+        if sid is None or not driver.transcript:
+            return
+        try:
+            await enqueue_persist_voice_transcript(sid, list(plan), driver.transcript)
+            logger.info("voice_transcript_enqueued", room=room_name, turns=len(driver.transcript))
+        except Exception as exc:  # telemetry/persistence must never block shutdown
+            logger.warning("voice_persist_enqueue_failed", error=str(exc))
+
+    ctx.add_shutdown_callback(_persist_transcript)
+
+    # --- Latency instrumentation (M5-T5) ------------------------------------
     latency = TurnLatencyBuilder()
     monitor = get_monitor(s)
     try:

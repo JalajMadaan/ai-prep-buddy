@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from contextlib import suppress
 from functools import lru_cache
@@ -16,6 +17,7 @@ from app.llm.gateway import Gateway
 from app.services.interview_scoring import InterviewScoringService
 from app.services.quality import QualityService
 from app.services.study import StudyService, build_study_service
+from app.services.voice_transcript import VoiceTranscriptService
 
 logger = get_logger("workers.tasks")
 
@@ -61,3 +63,19 @@ async def score_session(ctx: dict[str, Any], session_id: str) -> str:
         get_monitor().record_score("interview_overall", float(overall), session_id=session_id)
     logger.info("interview_scored", session_id=session_id, overall=overall, sampled=sampled)
     return report_id
+
+
+async def persist_voice_transcript(ctx: dict[str, Any], payload: str) -> str:
+    """Persist a voice mock's transcript onto its session, then score it.
+
+    ``payload`` is JSON ``{session_id, plan, transcript}`` sent by the LiveKit
+    agent at end of call. DB work happens here (the worker has the right event
+    loop), not in the agent process. Scoring reuses :func:`score_session`.
+    """
+    data = json.loads(payload)
+    sid = uuid.UUID(data["session_id"])
+    async with get_sessionmaker()() as session:
+        await VoiceTranscriptService(session).persist(sid, data["plan"], data["transcript"])
+        await session.commit()
+    logger.info("voice_transcript_persisted", session_id=str(sid), turns=len(data["transcript"]))
+    return await score_session(ctx, str(sid))
