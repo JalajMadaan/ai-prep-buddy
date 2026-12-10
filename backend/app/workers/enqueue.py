@@ -49,3 +49,12 @@ async def enqueue_persist_voice_transcript(
         await pool.enqueue_job("persist_voice_transcript", payload)
     finally:
         await pool.aclose()
+
+
+async def enqueue_parse_resume(user_id: uuid.UUID, blob_key: str) -> None:
+    """Enqueue resume parsing + fact extraction for an uploaded PDF."""
+    pool = await create_pool(_redis_settings())
+    try:
+        await pool.enqueue_job("parse_resume", str(user_id), blob_key)
+    finally:
+        await pool.aclose()
