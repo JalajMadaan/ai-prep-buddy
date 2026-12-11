@@ -137,6 +137,13 @@ class Settings(BaseSettings):
     injection_check_enabled: bool = True
     injection_llm_enabled: bool = True
 
+    # ---------- Job-post topic mapping (M6-T3) ----------
+    # A skill maps to its nearest taxonomy topic only if cosine >= this threshold;
+    # below it the skill is treated as off-taxonomy and dropped. Cap keeps the
+    # required_topics list focused on what the role actually emphasises.
+    jobpost_topic_match_threshold: float = 0.45
+    jobpost_max_topics: int = 12
+
     # ---------- Budgets and quotas ----------
     budget_usd_per_user_day: float = 0.50
     budget_usd_global_day: float = 3.00

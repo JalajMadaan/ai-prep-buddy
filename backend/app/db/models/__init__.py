@@ -13,6 +13,7 @@ from app.db.models.feedback import Feedback
 from app.db.models.grading import GradingItem, HumanGrade
 from app.db.models.interview_report import InterviewReport
 from app.db.models.interview_session import InterviewSession, Turn
+from app.db.models.job_post import JobPost
 from app.db.models.profile import Profile
 from app.db.models.question import Question, Rubric
 from app.db.models.quiz_session import QuizAnswer, QuizSession
@@ -31,6 +32,7 @@ __all__ = [
     "HumanGrade",
     "InterviewReport",
     "InterviewSession",
+    "JobPost",
     "Message",
     "Profile",
     "Question",

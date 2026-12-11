@@ -1,0 +1,597 @@
+# Topic taxonomy (v1) — the canonical skill map used across the question bank,
+# knowledge base, skill states and planner. Mirrors docs/01_PRODUCT.md §4.
+#
+# Each topic carries a human `label` and `aliases` (the words job posts and
+# resumes actually use). label + aliases form the text we embed so free-text
+# skills map to the nearest topic by cosine similarity (M6-T3). Keep aliases
+# concrete and job-post-flavoured; do not duplicate the id.
+topics:
+  # ---------- LLM foundations ----------
+  - id: llm.tokenization
+    area: LLM foundations
+    label: Tokenization
+    aliases: [byte-pair encoding, BPE, subword tokenization, tokenizer, vocabulary]
+  - id: llm.attention
+    area: LLM foundations
+    label: Attention and transformers
+    aliases: [self-attention, multi-head attention, attention mechanism, transformers]
+  - id: llm.transformer_arch
+    area: LLM foundations
+    label: Transformer architecture
+    aliases: [encoder-decoder, decoder-only, positional encoding, LLM architecture, GPT architecture]
+  - id: llm.decoding
+    area: LLM foundations
+    label: Decoding and sampling
+    aliases: [greedy decoding, beam search, temperature, top-p, sampling strategies]
+  - id: llm.context_windows
+    area: LLM foundations
+    label: Context windows and long context
+    aliases: [long context, context length, rope scaling, context window]
+  - id: llm.scaling
+    area: LLM foundations
+    label: Scaling laws and pretraining
+    aliases: [scaling laws, pretraining, compute-optimal, model scaling]
+
+  # ---------- NLP and encoders ----------
+  - id: nlp.embeddings
+    area: NLP and encoders
+    label: Text embeddings
+    aliases: [sentence embeddings, embedding models, vector representations, word embeddings]
+  - id: nlp.bert
+    area: NLP and encoders
+    label: BERT and encoder models
+    aliases: [BERT, encoder models, masked language modelling, fine-tuning encoders]
+  - id: nlp.classification_ner
+    area: NLP and encoders
+    label: Classification and NER
+    aliases: [text classification, named entity recognition, sequence labelling, intent detection]
+  - id: nlp.cross_vs_bi_encoders
+    area: NLP and encoders
+    label: Cross-encoders vs bi-encoders
+    aliases: [cross-encoder, bi-encoder, sentence transformers, pairwise scoring]
+  - id: nlp.classic_metrics
+    area: NLP and encoders
+    label: Classic NLP metrics
+    aliases: [BLEU, ROUGE, F1 score, perplexity, precision recall]
+
+  # ---------- Retrieval ----------
+  - id: ret.bm25_sparse
+    area: Retrieval
+    label: BM25 and sparse retrieval
+    aliases: [BM25, sparse retrieval, keyword search, inverted index, TF-IDF]
+  - id: ret.dense
+    area: Retrieval
+    label: Dense vector retrieval
+    aliases: [dense retrieval, vector search, semantic search, vector database, embeddings search]
+  - id: ret.ann_hnsw_ivf_pq
+    area: Retrieval
+    label: Approximate nearest neighbour indexes
+    aliases: [HNSW, IVF, product quantization, ANN, nearest neighbour search, FAISS]
+  - id: ret.hybrid_fusion
+    area: Retrieval
+    label: Hybrid search and fusion
+    aliases: [hybrid search, reciprocal rank fusion, RRF, dense plus sparse]
+  - id: ret.reranking
+    area: Retrieval
+    label: Reranking
+    aliases: [reranker, cross-encoder reranking, result reranking, Cohere rerank]
+  - id: ret.metrics
+    area: Retrieval
+    label: Retrieval metrics
+    aliases: [recall at k, nDCG, MRR, retrieval evaluation, hit rate]
+
+  # ---------- RAG ----------
+  - id: rag.chunking
+    area: RAG
+    label: Chunking and ingestion
+    aliases: [document chunking, text splitting, ingestion pipeline, chunk size]
+  - id: rag.query_rewriting
+    area: RAG
+    label: Query rewriting
+    aliases: [query expansion, query rewriting, HyDE, multi-query, query transformation]
+  - id: rag.citations_grounding
+    area: RAG
+    label: Citations and grounding
+    aliases: [grounding, citations, attribution, source grounding, faithfulness]
+  - id: rag.eval
+    area: RAG
+    label: RAG evaluation
+    aliases: [RAG evaluation, faithfulness, answer relevance, Ragas, context precision]
+  - id: rag.advanced
+    area: RAG
+    label: Advanced RAG
+    aliases: [graph RAG, agentic RAG, GraphRAG, advanced retrieval augmented generation]
+
+  # ---------- Agents ----------
+  - id: agent.tool_calling
+    area: Agents
+    label: Tool calling and function calling
+    aliases: [function calling, tool use, tool calling, structured outputs, API calling]
+  - id: agent.react_planning
+    area: Agents
+    label: ReAct and planning
+    aliases: [ReAct, agent planning, chain of thought, task decomposition, reasoning agents]
+  - id: agent.memory
+    area: Agents
+    label: Agent memory
+    aliases: [agent memory, conversation memory, long-term memory, state management]
+  - id: agent.multi_agent
+    area: Agents
+    label: Multi-agent systems
+    aliases: [multi-agent, agent orchestration, agent collaboration, crew]
+  - id: agent.mcp
+    area: Agents
+    label: Model Context Protocol and integrations
+    aliases: [MCP, model context protocol, tool integrations, agent frameworks, LangGraph]
+  - id: agent.reliability
+    area: Agents
+    label: Agent reliability
+    aliases: [agent reliability, guardrails, retries, loop prevention, agent evaluation]
+
+  # ---------- Evaluation ----------
+  - id: eval.llm_judge
+    area: Evaluation
+    label: LLM-as-judge
+    aliases: [LLM as judge, model-graded evaluation, automated grading, judge calibration]
+  - id: eval.golden_sets
+    area: Evaluation
+    label: Golden sets and offline eval
+    aliases: [golden dataset, offline evaluation, test sets, benchmark, eval datasets]
+  - id: eval.stats
+    area: Evaluation
+    label: Evaluation statistics
+    aliases: [statistical significance, bootstrap, confidence intervals, inter-rater agreement]
+  - id: eval.online_ab
+    area: Evaluation
+    label: Online and A/B testing
+    aliases: [A/B testing, online evaluation, experimentation, canary, live metrics]
+  - id: eval.red_teaming
+    area: Evaluation
+    label: Red teaming
+    aliases: [red teaming, adversarial testing, jailbreak testing, safety evaluation]
+
+  # ---------- Fine-tuning ----------
+  - id: ft.sft
+    area: Fine-tuning
+    label: Supervised fine-tuning
+    aliases: [SFT, supervised fine-tuning, instruction tuning, fine-tuning LLMs]
+  - id: ft.lora_qlora
+    area: Fine-tuning
+    label: LoRA and QLoRA
+    aliases: [LoRA, QLoRA, PEFT, parameter-efficient fine-tuning, adapters]
+  - id: ft.distillation
+    area: Fine-tuning
+    label: Distillation
+    aliases: [knowledge distillation, model distillation, teacher student, compression]
+  - id: ft.data_quality
+    area: Fine-tuning
+    label: Training data quality
+    aliases: [data curation, dataset quality, data cleaning, synthetic data, deduplication]
+
+  # ---------- Alignment ----------
+  - id: align.rlhf_ppo
+    area: Alignment
+    label: RLHF and PPO
+    aliases: [RLHF, PPO, reinforcement learning from human feedback, policy optimization]
+  - id: align.reward_models
+    area: Alignment
+    label: Reward models
+    aliases: [reward model, preference model, reward modelling]
+  - id: align.dpo
+    area: Alignment
+    label: DPO and preference optimization
+    aliases: [DPO, direct preference optimization, preference tuning]
+  - id: align.grpo_rlvr
+    area: Alignment
+    label: GRPO and RL with verifiable rewards
+    aliases: [GRPO, RLVR, verifiable rewards, reasoning RL]
+  - id: align.reward_hacking
+    area: Alignment
+    label: Reward hacking and safety
+    aliases: [reward hacking, specification gaming, alignment safety, overoptimization]
+
+  # ---------- Serving and performance ----------
+  - id: serve.kv_cache
+    area: Serving and performance
+    label: KV cache
+    aliases: [KV cache, key value cache, attention cache, paged attention]
+  - id: serve.batching_vllm
+    area: Serving and performance
+    label: Batching and vLLM
+    aliases: [continuous batching, vLLM, inference server, throughput, TGI]
+  - id: serve.quantization
+    area: Serving and performance
+    label: Quantization
+    aliases: [quantization, int8, int4, GPTQ, AWQ, GGUF, model compression]
+  - id: serve.speculative
+    area: Serving and performance
+    label: Speculative decoding
+    aliases: [speculative decoding, draft model, assisted generation]
+  - id: serve.latency_cost
+    area: Serving and performance
+    label: Latency and cost optimization
+    aliases: [latency optimization, cost optimization, inference cost, p95 latency, model routing]
+
+  # ---------- Voice ----------
+  - id: voice.asr
+    area: Voice
+    label: Speech recognition
+    aliases: [ASR, speech to text, STT, transcription, Whisper, Deepgram]
+  - id: voice.tts
+    area: Voice
+    label: Text to speech
+    aliases: [TTS, text to speech, speech synthesis, neural voices]
+  - id: voice.vad_turns
+    area: Voice
+    label: VAD and turn-taking
+    aliases: [voice activity detection, VAD, turn detection, barge-in, endpointing]
+  - id: voice.streaming_latency
+    area: Voice
+    label: Streaming voice latency
+    aliases: [streaming audio, real-time voice, voice latency, LiveKit, WebRTC]
+
+  # ---------- System design ----------
+  - id: sd.estimation
+    area: System design
+    label: Capacity estimation
+    aliases: [capacity planning, back of envelope, QPS estimation, load estimation, sizing]
+  - id: sd.caching
+    area: System design
+    label: Caching
+    aliases: [caching, semantic cache, cache invalidation, Redis cache]
+  - id: sd.queues
+    area: System design
+    label: Queues and async processing
+    aliases: [message queues, background jobs, async processing, task queue, workers]
+  - id: sd.multitenancy
+    area: System design
+    label: Multitenancy
+    aliases: [multi-tenant, tenant isolation, per-user data, SaaS architecture]
+  - id: sd.reliability
+    area: System design
+    label: Reliability
+    aliases: [reliability, fault tolerance, retries, failover, high availability, resilience]
+  - id: sd.observability
+    area: System design
+    label: Observability
+    aliases: [observability, monitoring, tracing, metrics, logging, telemetry]
+
+  # ---------- Safety and security ----------
+  - id: sec.prompt_injection
+    area: Safety and security
+    label: Prompt injection
+    aliases: [prompt injection, jailbreak, injection defence, adversarial prompts]
+  - id: sec.pii
+    area: Safety and security
+    label: PII and data privacy
+    aliases: [PII, data privacy, data masking, GDPR, sensitive data, redaction]
+  - id: sec.guardrails
+    area: Safety and security
+    label: Guardrails
+    aliases: [guardrails, content moderation, output filtering, safety filters, toxicity]
+
+  # ---------- Cloud and MLOps ----------
+  - id: ops.containers
+    area: Cloud and MLOps
+    label: Containers
+    aliases: [Docker, Kubernetes, containers, containerization, k8s]
+  - id: ops.azure
+    area: Cloud and MLOps
+    label: Azure
+    aliases: [Azure, Azure Container Apps, Azure OpenAI, Microsoft cloud]
+  - id: ops.aws
+    area: Cloud and MLOps
+    label: AWS
+    aliases: [AWS, Amazon Web Services, SageMaker, Bedrock, Lambda]
+  - id: ops.cicd
+    area: Cloud and MLOps
+    label: CI/CD
+    aliases: [CI/CD, continuous integration, GitHub Actions, deployment pipeline, automated testing]
+  - id: ops.iac
+    area: Cloud and MLOps
+    label: Infrastructure as code
+    aliases: [Terraform, infrastructure as code, IaC, provisioning, Pulumi]
+  - id: ops.monitoring
+    area: Cloud and MLOps
+    label: Production monitoring
+    aliases: [production monitoring, Prometheus, Grafana, alerting, dashboards, SLO]
+
+  # ---------- Behavioural ----------
+  - id: beh.ownership
+    area: Behavioural
+    label: Ownership
+    aliases: [ownership, bias for action, taking initiative, end-to-end delivery]
+  - id: beh.conflict
+    area: Behavioural
+    label: Conflict and collaboration
+    aliases: [conflict resolution, collaboration, teamwork, stakeholder management, communication]
+  - id: beh.failure
+    area: Behavioural
+    label: Learning from failure
+    aliases: [learning from failure, post-mortems, resilience, growth mindset]
+  - id: beh.ambiguity
+    area: Behavioural
+    label: Dealing with ambiguity
+    aliases: [ambiguity, unclear requirements, autonomy, decision making under uncertainty]
+
+  # ---------- Machine learning foundations ----------
+  - id: ml.supervised_unsupervised
+    area: Machine learning foundations
+    label: Supervised and unsupervised learning
+    aliases: [supervised learning, unsupervised learning, classification, regression, clustering]
+  - id: ml.problem_formulation
+    area: Machine learning foundations
+    label: ML problem formulation
+    aliases: [problem framing, ML problem design, choosing a target, labelling strategy]
+  - id: ml.pipelines
+    area: Machine learning foundations
+    label: ML pipelines and workflows
+    aliases: [training pipeline, ML workflow, scikit-learn pipeline, reproducibility]
+  - id: ml.deployment_serving
+    area: Machine learning foundations
+    label: Model deployment and serving
+    aliases: [model deployment, model serving, REST model API, batch vs online inference]
+  - id: ml.monitoring_drift
+    area: Machine learning foundations
+    label: Model monitoring and drift
+    aliases: [model monitoring, data drift, concept drift, model decay, retraining]
+  - id: ml.feature_stores
+    area: Machine learning foundations
+    label: Feature stores
+    aliases: [feature store, feature pipeline, feature reuse, online features]
+
+  # ---------- Classical ML ----------
+  - id: cml.linear_models
+    area: Classical ML
+    label: Linear and logistic regression
+    aliases: [linear regression, logistic regression, generalized linear models, coefficients]
+  - id: cml.regularization
+    area: Classical ML
+    label: Regularization
+    aliases: [L1 regularization, L2 regularization, lasso, ridge, elastic net, overfitting]
+  - id: cml.trees_boosting
+    area: Classical ML
+    label: Trees and gradient boosting
+    aliases: [decision trees, gradient boosting, XGBoost, LightGBM, CatBoost, GBM]
+  - id: cml.ensembles
+    area: Classical ML
+    label: Ensembles and random forests
+    aliases: [random forest, bagging, boosting, stacking, ensemble methods]
+  - id: cml.svm
+    area: Classical ML
+    label: Support vector machines
+    aliases: [SVM, support vector machines, kernel methods, margin]
+  - id: cml.naive_bayes_knn
+    area: Classical ML
+    label: Naive Bayes and kNN
+    aliases: [naive bayes, k-nearest neighbours, kNN, instance-based learning]
+  - id: cml.clustering
+    area: Classical ML
+    label: Clustering
+    aliases: [k-means, DBSCAN, hierarchical clustering, gaussian mixture, segmentation]
+  - id: cml.dimensionality_reduction
+    area: Classical ML
+    label: Dimensionality reduction
+    aliases: [PCA, t-SNE, UMAP, dimensionality reduction, feature compression]
+  - id: cml.feature_engineering
+    area: Classical ML
+    label: Feature engineering
+    aliases: [feature engineering, feature selection, encoding categoricals, scaling, binning]
+  - id: cml.model_selection
+    area: Classical ML
+    label: Cross-validation and model selection
+    aliases: [cross-validation, hyperparameter tuning, grid search, model selection, k-fold]
+  - id: cml.imbalanced
+    area: Classical ML
+    label: Imbalanced data
+    aliases: [imbalanced classes, SMOTE, resampling, class weights, rare events]
+  - id: cml.metrics
+    area: Classical ML
+    label: Model evaluation metrics
+    aliases: [ROC AUC, precision recall, confusion matrix, RMSE, MAE, R2, log loss]
+  - id: cml.bias_variance
+    area: Classical ML
+    label: Bias-variance tradeoff
+    aliases: [bias variance tradeoff, overfitting, underfitting, generalization, learning curves]
+
+  # ---------- Deep learning ----------
+  - id: dl.backprop_optim
+    area: Deep learning
+    label: Backpropagation and optimizers
+    aliases: [backpropagation, gradient descent, Adam, SGD, optimizers, learning rate]
+  - id: dl.regularization
+    area: Deep learning
+    label: Deep learning regularization
+    aliases: [dropout, batch normalization, weight decay, early stopping, layer norm]
+  - id: dl.cnns
+    area: Deep learning
+    label: Convolutional networks
+    aliases: [CNN, convolutional neural networks, ResNet, convolutions, pooling]
+  - id: dl.rnns_lstms
+    area: Deep learning
+    label: RNNs and LSTMs
+    aliases: [RNN, LSTM, GRU, recurrent networks, sequence models]
+  - id: dl.transfer_learning
+    area: Deep learning
+    label: Transfer learning
+    aliases: [transfer learning, pretrained models, feature extraction, fine-tuning networks]
+  - id: dl.frameworks
+    area: Deep learning
+    label: Deep learning frameworks
+    aliases: [PyTorch, TensorFlow, Keras, JAX, autograd]
+  - id: dl.training_tricks
+    area: Deep learning
+    label: Training deep networks
+    aliases: [weight initialization, learning rate schedule, mixed precision, gradient clipping]
+
+  # ---------- Computer vision ----------
+  - id: cv.classification
+    area: Computer vision
+    label: Image classification
+    aliases: [image classification, image recognition, convnets for images]
+  - id: cv.detection
+    area: Computer vision
+    label: Object detection
+    aliases: [object detection, YOLO, Faster R-CNN, bounding boxes]
+  - id: cv.segmentation
+    area: Computer vision
+    label: Image segmentation
+    aliases: [semantic segmentation, instance segmentation, U-Net, masks]
+  - id: cv.vit_multimodal
+    area: Computer vision
+    label: Vision transformers and multimodal
+    aliases: [vision transformer, ViT, CLIP, multimodal models, image-text]
+  - id: cv.ocr
+    area: Computer vision
+    label: OCR and document AI
+    aliases: [OCR, optical character recognition, document parsing, text extraction from images]
+  - id: cv.augmentation
+    area: Computer vision
+    label: Image preprocessing and augmentation
+    aliases: [image augmentation, data augmentation, preprocessing, resizing, normalization]
+
+  # ---------- Time series ----------
+  - id: ts.forecasting
+    area: Time series
+    label: Forecasting
+    aliases: [time series forecasting, ARIMA, Prophet, exponential smoothing, demand forecasting]
+  - id: ts.decomposition
+    area: Time series
+    label: Trend and seasonality
+    aliases: [seasonality, trend decomposition, stationarity, autocorrelation]
+  - id: ts.features
+    area: Time series
+    label: Time-series features
+    aliases: [lag features, rolling windows, time series feature engineering, resampling]
+  - id: ts.anomaly
+    area: Time series
+    label: Anomaly detection
+    aliases: [anomaly detection, outlier detection, change point detection, monitoring signals]
+  - id: ts.deep
+    area: Time series
+    label: Sequence models for time series
+    aliases: [LSTM forecasting, temporal convolution, deep forecasting, sequence to sequence]
+
+  # ---------- Statistics and experimentation ----------
+  - id: stat.probability
+    area: Statistics and experimentation
+    label: Probability and distributions
+    aliases: [probability, distributions, expectation, variance, conditional probability, Bayes rule]
+  - id: stat.hypothesis_testing
+    area: Statistics and experimentation
+    label: Hypothesis testing
+    aliases: [hypothesis testing, p-values, t-test, chi-square, statistical significance]
+  - id: stat.ab_testing
+    area: Statistics and experimentation
+    label: A/B testing and experiment design
+    aliases: [A/B testing, experiment design, randomized control, power analysis, sample size]
+  - id: stat.causal
+    area: Statistics and experimentation
+    label: Causal inference
+    aliases: [causal inference, confounders, difference in differences, instrumental variables, uplift]
+  - id: stat.bayesian
+    area: Statistics and experimentation
+    label: Bayesian methods
+    aliases: [bayesian inference, priors, posteriors, MCMC, bayesian AB testing]
+  - id: stat.regression_analysis
+    area: Statistics and experimentation
+    label: Regression analysis
+    aliases: [regression analysis, coefficients interpretation, multicollinearity, residuals]
+
+  # ---------- Data and SQL ----------
+  - id: data.sql
+    area: Data and SQL
+    label: SQL querying
+    aliases: [SQL, joins, group by, aggregations, subqueries, relational queries]
+  - id: data.window_functions
+    area: Data and SQL
+    label: Advanced SQL and window functions
+    aliases: [window functions, CTEs, rank, partition by, advanced SQL]
+  - id: data.modeling
+    area: Data and SQL
+    label: Data modeling
+    aliases: [data modeling, schema design, normalization, star schema, dimensional modeling]
+  - id: data.wrangling
+    area: Data and SQL
+    label: Data wrangling
+    aliases: [pandas, numpy, data cleaning, data manipulation, dataframes]
+  - id: data.pipelines_etl
+    area: Data and SQL
+    label: ETL and data pipelines
+    aliases: [ETL, ELT, data pipelines, Airflow, dbt, orchestration]
+  - id: data.warehousing
+    area: Data and SQL
+    label: Data warehousing and lakes
+    aliases: [data warehouse, data lake, Snowflake, BigQuery, Redshift, lakehouse]
+  - id: data.spark_bigdata
+    area: Data and SQL
+    label: Spark and big data
+    aliases: [Apache Spark, PySpark, big data, distributed processing, MapReduce, Hadoop]
+  - id: data.quality_governance
+    area: Data and SQL
+    label: Data quality and governance
+    aliases: [data quality, data validation, governance, lineage, great expectations]
+  - id: data.visualization
+    area: Data and SQL
+    label: Data visualization and BI
+    aliases: [data visualization, dashboards, Tableau, Power BI, matplotlib, reporting]
+
+  # ---------- Programming and DSA ----------
+  - id: dsa.arrays_strings
+    area: Programming and DSA
+    label: Arrays and strings
+    aliases: [arrays, strings, two pointers, sliding window, hashing problems]
+  - id: dsa.hashing
+    area: Programming and DSA
+    label: Hashing and maps
+    aliases: [hash maps, hash sets, dictionaries, frequency counting]
+  - id: dsa.trees_graphs
+    area: Programming and DSA
+    label: Trees and graphs
+    aliases: [binary trees, graphs, BFS, DFS, traversal, shortest path]
+  - id: dsa.dynamic_programming
+    area: Programming and DSA
+    label: Dynamic programming
+    aliases: [dynamic programming, memoization, recursion, DP problems]
+  - id: dsa.sorting_searching
+    area: Programming and DSA
+    label: Sorting and searching
+    aliases: [sorting, binary search, heaps, priority queue, merge sort]
+  - id: dsa.complexity
+    area: Programming and DSA
+    label: Complexity analysis
+    aliases: [time complexity, space complexity, big O, algorithmic analysis]
+  - id: prog.python
+    area: Programming and DSA
+    label: Python proficiency
+    aliases: [Python, idiomatic python, data structures in python, scripting]
+  - id: prog.oop_design
+    area: Programming and DSA
+    label: OOP and code design
+    aliases: [object oriented programming, OOP, design patterns, clean code, SOLID]
+
+  # ---------- Analytics and product ----------
+  - id: prod.metrics
+    area: Analytics and product
+    label: Product metrics and KPIs
+    aliases: [product metrics, KPIs, north star metric, retention, conversion, funnel]
+  - id: prod.sense
+    area: Analytics and product
+    label: Product sense
+    aliases: [product sense, product thinking, feature prioritization, user needs]
+  - id: prod.problem_framing
+    area: Analytics and product
+    label: Analytical problem framing
+    aliases: [problem structuring, framework thinking, breaking down problems, root cause]
+  - id: biz.business_acumen
+    area: Analytics and product
+    label: Business acumen
+    aliases: [business acumen, business impact, ROI, revenue, cost, commercial awareness]
+  - id: biz.stakeholder
+    area: Analytics and product
+    label: Stakeholder communication
+    aliases: [stakeholder management, presenting results, data storytelling, executive communication]
+  - id: biz.estimation_cases
+    area: Analytics and product
+    label: Estimation and case problems
+    aliases: [market sizing, estimation questions, guesstimates, case interview, business cases]

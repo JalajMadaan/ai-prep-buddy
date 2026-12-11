@@ -55,9 +55,33 @@ AI Prep Buddy is an AI prep coach for AI engineering interviews: it interviews y
 - Mastery per topic between 0 and 1, with a confidence value, updated by quizzes, mocks and (lightly) study questions.
 - Every module reads it; quizzes and mocks write it.
 
-## 4. Topic taxonomy (v1)
+## 4. Topic taxonomy
 
 Topic IDs are used across the question bank, knowledge base, skill map and planner.
+The **canonical, machine-readable source is `content/taxonomy.yaml`** (id / area /
+label / aliases) — loaded by `app/services/taxonomy.py` and used both as the valid-id
+set and as the embedding corpus for job-post → topic mapping (M6-T3). This table is a
+human overview; the file is the source of truth.
+
+As of M6-T3 the taxonomy was **broadened from the GenAI-engineering core (v1, below)
+to the full data-science / ML / AI interview landscape** (~128 topics, 14 areas) so
+the product covers classical ML, deep learning, computer vision, time series,
+statistics & experimentation, SQL/analytics, data engineering and DSA — see ADR 0007.
+The new areas and their ids live in `content/taxonomy.yaml`:
+
+| Added area | Example topic IDs |
+|---|---|
+| Machine learning foundations | `ml.supervised_unsupervised`, `ml.problem_formulation`, `ml.deployment_serving`, `ml.monitoring_drift`, `ml.feature_stores` |
+| Classical ML | `cml.linear_models`, `cml.trees_boosting`, `cml.clustering`, `cml.feature_engineering`, `cml.model_selection`, `cml.metrics`, `cml.bias_variance` |
+| Deep learning | `dl.backprop_optim`, `dl.cnns`, `dl.rnns_lstms`, `dl.transfer_learning`, `dl.frameworks` |
+| Computer vision | `cv.classification`, `cv.detection`, `cv.segmentation`, `cv.vit_multimodal`, `cv.ocr` |
+| Time series | `ts.forecasting`, `ts.decomposition`, `ts.features`, `ts.anomaly` |
+| Statistics and experimentation | `stat.probability`, `stat.hypothesis_testing`, `stat.ab_testing`, `stat.causal`, `stat.regression_analysis` |
+| Data and SQL | `data.sql`, `data.window_functions`, `data.modeling`, `data.wrangling`, `data.pipelines_etl`, `data.spark_bigdata`, `data.visualization` |
+| Programming and DSA | `dsa.arrays_strings`, `dsa.trees_graphs`, `dsa.dynamic_programming`, `dsa.complexity`, `prog.python` |
+| Analytics and product | `prod.metrics`, `prod.sense`, `biz.business_acumen`, `biz.stakeholder`, `biz.estimation_cases` |
+
+### GenAI-engineering core (v1)
 
 | Area | Topics (IDs) |
 |---|---|
