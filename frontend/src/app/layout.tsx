@@ -29,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link href="/" className="hover:underline">Study</Link>
           <Link href="/quiz" className="hover:underline">Quiz</Link>
           <Link href="/interview" className="hover:underline">Interview</Link>
+          <Link href="/planner" className="hover:underline">Planner</Link>
           <Link href="/skills" className="hover:underline">Skills</Link>
         </nav>
         {children}

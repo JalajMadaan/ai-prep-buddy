@@ -65,8 +65,98 @@ export function finishQuiz(
   return jsonFetch(`/v1/quiz/sessions/${sessionId}/finish`, { method: "POST" });
 }
 
-export function getSkills(): Promise<{ topics: SkillTopic[] }> {
-  return jsonFetch<{ topics: SkillTopic[] }>("/v1/skills");
+export function getSkills(): Promise<{ topics: SkillTopic[]; readiness: Record<string, number> }> {
+  return jsonFetch<{ topics: SkillTopic[]; readiness: Record<string, number> }>("/v1/skills");
+}
+
+// ---- Planner: profile, job posts, plans, readiness (M6) ----
+
+export type ResumeProject = { name: string; tech: string[]; decisions: string; impact: string };
+export type ResumeFacts = { skills?: string[]; projects?: ResumeProject[] };
+export type ProfileView = {
+  status: "empty" | "processing" | "ready";
+  resume_facts: ResumeFacts;
+  target_roles: string[];
+};
+
+export function uploadResume(file: File): Promise<{ status: string }> {
+  // Multipart: let the browser set the boundary — don't use jsonFetch here.
+  const form = new FormData();
+  form.append("file", file);
+  return fetch(`${API_BASE}/v1/profile/resume`, { method: "POST", body: form }).then((res) => {
+    if (!res.ok) throw new Error(`Upload failed (${res.status})`);
+    return res.json() as Promise<{ status: string }>;
+  });
+}
+
+export function getProfile(): Promise<ProfileView> {
+  return jsonFetch<ProfileView>("/v1/profile");
+}
+
+export type RequiredTopic = { topic_id: string; weight: number };
+export type JobPostResult = {
+  id: string;
+  required_topics: RequiredTopic[];
+  seniority: string;
+  industry: string | null;
+};
+
+export function createJobPost(body: {
+  text: string;
+  company?: string;
+  title?: string;
+}): Promise<JobPostResult> {
+  return jsonFetch<JobPostResult>("/v1/job-posts", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export type PlanItem = {
+  day: number;
+  kind: "study" | "quiz" | "mock";
+  topic_ids: string[];
+  round: string | null;
+};
+export type PlanReadiness = {
+  job?: { score: number; coverage: number; tested: number; total: number };
+  rounds?: Record<string, number>;
+};
+export type PlanView = {
+  plan_id: string;
+  job_post_id: string | null;
+  weeks: number;
+  summary: string;
+  items: PlanItem[];
+  readiness: PlanReadiness;
+  readiness_now?: { rounds: Record<string, number> };
+};
+
+export function createPlan(body: { job_post_id: string; weeks?: number }): Promise<PlanView> {
+  return jsonFetch<PlanView>("/v1/plans", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function getPlan(id: string): Promise<PlanView> {
+  return jsonFetch<PlanView>(`/v1/plans/${id}`);
+}
+
+export type GapTopic = {
+  topic_id: string;
+  weight: number;
+  status: "strong" | "weak" | "untested";
+  mastery: number | null;
+  confidence: number | null;
+};
+export type RoundReadiness = {
+  score: number;
+  coverage: number;
+  tested: number;
+  total: number;
+  gaps: GapTopic[];
+};
+
+export function getJobReadiness(jobPostId: string): Promise<{ readiness: RoundReadiness }> {
+  return jsonFetch<{ readiness: RoundReadiness }>(`/v1/readiness?job_post_id=${jobPostId}`);
 }
 
 // ---- Interview bot ----
