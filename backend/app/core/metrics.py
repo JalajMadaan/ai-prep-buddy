@@ -52,6 +52,15 @@ LLM_CIRCUIT_STATE = Gauge(
 
 _CIRCUIT_CODE = {"closed": 0, "half_open": 1, "open": 2}
 
+# Study semantic cache (M7-T4): result = hit | miss. Hit rate = hit / (hit + miss).
+STUDY_CACHE = Counter(
+    "study_cache_requests_total", "Study semantic cache lookups by result", ("result",)
+)
+
+
+def record_study_cache(result: str) -> None:
+    STUDY_CACHE.labels(result=result).inc()
+
 
 def record_llm_call(model: str, outcome: str) -> None:
     """Count one model call outcome (success/failure/skipped_open)."""

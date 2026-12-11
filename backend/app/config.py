@@ -183,6 +183,12 @@ class Settings(BaseSettings):
     llm_breaker_threshold: int = 5  # consecutive failures before a model's breaker opens
     llm_breaker_cooldown_s: float = 30.0  # how long it stays open before a half-open trial
 
+    # ---------- Study semantic cache (M7-T4) ----------
+    study_cache_enabled: bool = False  # needs Redis; off locally/in tests
+    study_cache_similarity_threshold: float = 0.95
+    study_cache_max_entries: int = 500  # per (kb_version, style) bucket
+    study_cache_ttl_seconds: int = 7 * 24 * 3600
+
     @property
     def is_prod(self) -> bool:
         """True when running in the production environment."""

@@ -1,0 +1,8 @@
+# Paraphrase groups for the study semantic-cache eval (M7-T4). One group per line;
+# each group is several ways to ask the SAME question (should hit the cache) — and
+# different groups should NOT hit each other. Written in our own words.
+{"id": "qlora", "paraphrases": ["What is QLoRA and why does it use 4-bit quantization?", "Explain QLoRA — why quantize to 4-bit?", "How does QLoRA work with its 4-bit base model?"]}
+{"id": "hybrid-search", "paraphrases": ["What is hybrid search in RAG?", "Explain hybrid retrieval combining dense and sparse.", "How does combining BM25 and vector search help retrieval?"]}
+{"id": "reranking", "paraphrases": ["Why add a reranker after retrieval?", "What does a cross-encoder reranker do in RAG?", "How does reranking improve the top results?"]}
+{"id": "kv-cache", "paraphrases": ["What is the KV cache in transformer inference?", "Explain the key-value cache used during decoding.", "Why does the KV cache speed up autoregressive generation?"]}
+{"id": "ab-testing", "paraphrases": ["How do you design an A/B test?", "What matters when running an online A/B experiment?", "Explain sample size and power for an A/B test."]}

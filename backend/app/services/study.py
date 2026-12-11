@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.vector_store import QdrantVectorStore
 from app.config import get_settings
+from app.core.metrics import record_study_cache
 from app.db.models.conversation import Message
 from app.db.repositories.conversations import ConversationRepository
 from app.db.session import get_sessionmaker
@@ -23,6 +24,7 @@ from app.prompts.registry import render_prompt
 from app.rag.citations import verify_citations
 from app.rag.reranker import Reranker
 from app.rag.retriever import HybridRetriever, RetrievedChunk
+from app.services.study_cache import StudyCache
 
 Style = Literal["concise", "interview", "deep"]
 StudyEvent = tuple[str, dict[str, Any]]
@@ -40,11 +42,13 @@ class StudyService:
         reranker: Reranker,
         gateway: Gateway,
         sessionmaker: async_sessionmaker[AsyncSession] | None = None,
+        cache: StudyCache | None = None,
     ) -> None:
         self._retriever = retriever
         self._reranker = reranker
         self._gateway = gateway
         self._sessionmaker = sessionmaker
+        self._cache = cache
 
     def _sm(self) -> async_sessionmaker[AsyncSession]:
         return self._sessionmaker or get_sessionmaker()
@@ -90,6 +94,48 @@ class StudyService:
             )
             await session.commit()
 
+    async def _emit_cached(
+        self,
+        hit: Any,
+        *,
+        question: str,
+        style: Style,
+        conversation_id: uuid.UUID | None,
+    ) -> AsyncIterator[StudyEvent]:
+        """Replay a cached answer as the normal event stream (no retrieve/LLM)."""
+        yield ("meta", {"abstained": hit.abstained, "cached": True})
+        yield ("token", {"text": hit.answer})
+        for citation in hit.citations:
+            yield ("citation", citation)
+        if conversation_id:
+            await self._persist(
+                conversation_id,
+                question=question,
+                style=style,
+                answer=hit.answer,
+                citations=hit.citations,
+                model=None,
+                cost_usd=0.0,
+                latency_ms=0.0,
+                abstained=hit.abstained,
+            )
+        yield ("done", {"cached": True, "abstained": hit.abstained})
+
+    async def _cache_store(
+        self,
+        query: str,
+        style: Style,
+        kb_version: int,
+        *,
+        answer: str,
+        citations: list[dict[str, Any]],
+        abstained: bool,
+    ) -> None:
+        if self._cache is not None:
+            await self._cache.store(
+                query, style, kb_version, answer=answer, citations=citations, abstained=abstained
+            )
+
     async def ask(
         self,
         question: str,
@@ -102,6 +148,16 @@ class StudyService:
 
         history = await self._recent_messages(conversation_id) if conversation_id else []
         query = await self._rewrite(question, history) if history else question
+
+        if self._cache is not None:
+            hit = await self._cache.lookup(query, style, settings.kb_version)
+            record_study_cache("hit" if hit is not None else "miss")
+            if hit is not None:
+                async for event in self._emit_cached(
+                    hit, question=question, style=style, conversation_id=conversation_id
+                ):
+                    yield event
+                return
 
         retrieved = await self._retriever.retrieve(
             query, top_k=settings.retrieve_top_k, topic_ids=topic_ids
@@ -125,6 +181,9 @@ class StudyService:
                     latency_ms=0.0,
                     abstained=True,
                 )
+            await self._cache_store(
+                query, style, settings.kb_version, answer=answer, citations=[], abstained=True
+            )
             yield ("done", {"abstained": True, "nearest_topics": nearest})
             return
 
@@ -165,6 +224,10 @@ class StudyService:
                 latency_ms=result.latency_ms,
                 abstained=False,
             )
+        # Cache the citation-verified answer so paraphrases hit without an LLM call.
+        await self._cache_store(
+            query, style, settings.kb_version, answer=clean, citations=citations, abstained=False
+        )
         yield (
             "done",
             {
@@ -176,4 +239,6 @@ class StudyService:
 
 
 def build_study_service() -> StudyService:
-    return StudyService(HybridRetriever(QdrantVectorStore()), Reranker(), Gateway())
+    settings = get_settings()
+    cache = StudyCache.from_settings(settings) if settings.study_cache_enabled else None
+    return StudyService(HybridRetriever(QdrantVectorStore()), Reranker(), Gateway(), cache=cache)
