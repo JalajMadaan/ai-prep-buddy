@@ -178,6 +178,10 @@ class Settings(BaseSettings):
     # Limits need Redis; off locally/in tests, on in prod. (M7-T2)
     rate_limit_enabled: bool = False
     quota_enabled: bool = False
+    # Gateway hardening (M7-T3). Budgets need Redis -> off locally/in tests.
+    budgets_enabled: bool = False
+    llm_breaker_threshold: int = 5  # consecutive failures before a model's breaker opens
+    llm_breaker_cooldown_s: float = 30.0  # how long it stays open before a half-open trial
 
     @property
     def is_prod(self) -> bool:

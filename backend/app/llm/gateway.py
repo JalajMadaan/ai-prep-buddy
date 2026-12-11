@@ -20,8 +20,12 @@ import litellm
 from pydantic import BaseModel, ValidationError
 
 from app.config import Settings, get_settings
+from app.core.context import get_user_id
 from app.core.errors import AppError, UpstreamError
 from app.core.logging import get_logger
+from app.core.metrics import record_llm_call, set_circuit_state
+from app.llm.budget import BudgetGuard
+from app.llm.circuit import CircuitBreakerRegistry
 from app.llm.retry import retry_with_backoff
 
 Message = dict[str, str]
@@ -134,6 +138,8 @@ class Gateway:
         max_retries: int | None = None,
         retry_base_s: float | None = None,
         retry_max_delay_s: float | None = None,
+        breaker: CircuitBreakerRegistry | None = None,
+        budget: BudgetGuard | None = None,
     ) -> None:
         s = get_settings()
         _export_provider_keys(s)
@@ -143,6 +149,12 @@ class Gateway:
         self._retry_max_delay_s = (
             s.llm_retry_max_delay_s if retry_max_delay_s is None else retry_max_delay_s
         )
+        # Per-process circuit breaker (always on; N=5 so a lone fallback never trips).
+        self._breaker = breaker or CircuitBreakerRegistry(
+            threshold=s.llm_breaker_threshold, cooldown=s.llm_breaker_cooldown_s
+        )
+        # Budget/quota enforcement is opt-in (needs Redis); off locally/in tests.
+        self._budget = budget or (BudgetGuard.from_settings(s) if s.budgets_enabled else None)
 
     def _resolve(self, alias: str) -> AliasConfig:
         cfg = self._aliases.get(alias)
@@ -162,13 +174,23 @@ class Gateway:
     async def complete(
         self, messages: Sequence[Message], *, alias: str, **kwargs: Any
     ) -> LLMResult:
-        """Run a completion, retrying each model and falling back across the chain."""
+        """Run a completion with per-model circuit breaking, fallback, and budgets."""
         cfg = self._resolve(alias)
+        user_id = get_user_id()
+        if self._budget is not None and user_id:
+            await self._budget.check(user_id)  # refuse up front if already over budget
+
         last_exc: Exception | None = None
+        result: LLMResult | None = None
         for model in cfg.models:
+            now = time.monotonic()
+            if not self._breaker.allow(model, now):  # breaker open -> skip this provider
+                record_llm_call(model, "skipped_open")
+                set_circuit_state(model, self._breaker.state(model, now))
+                continue
             call = partial(self._attempt, model, messages, cfg.timeout_s, kwargs)
+            started = time.perf_counter()
             try:
-                started = time.perf_counter()
                 response = await retry_with_backoff(
                     call,
                     attempts=self._max_retries + 1,
@@ -176,21 +198,37 @@ class Gateway:
                     max_delay=self._retry_max_delay_s,
                     jitter=True,
                 )
-                result = _to_result(model, response, (time.perf_counter() - started) * 1000)
-                logger.info(
-                    "llm_call",
-                    alias=alias,
-                    model=model,
-                    cost_usd=result.cost_usd,
-                    latency_ms=round(result.latency_ms, 1),
-                    tokens_in=result.tokens_in,
-                    tokens_out=result.tokens_out,
-                )
-                return result
             except Exception as exc:
+                self._breaker.record_failure(model, time.monotonic())
+                record_llm_call(model, "failure")
+                set_circuit_state(model, self._breaker.state(model, time.monotonic()))
                 last_exc = exc
                 logger.warning("llm_model_failed", alias=alias, model=model, error=str(exc))
-        raise AllModelsFailedError(f"All models failed for alias '{alias}'") from last_exc
+                continue
+            self._breaker.record_success(model)
+            record_llm_call(model, "success")
+            set_circuit_state(model, "closed")
+            result = _to_result(model, response, (time.perf_counter() - started) * 1000)
+            logger.info(
+                "llm_call",
+                alias=alias,
+                model=model,
+                cost_usd=result.cost_usd,
+                latency_ms=round(result.latency_ms, 1),
+                tokens_in=result.tokens_in,
+                tokens_out=result.tokens_out,
+            )
+            break
+
+        if result is None:
+            raise AllModelsFailedError(f"All models failed for alias '{alias}'") from last_exc
+        # Record spend after a successful call (outside the try so a Redis hiccup
+        # can't be mistaken for a model failure).
+        if self._budget is not None and user_id:
+            await self._budget.record(
+                user_id, result.cost_usd, result.tokens_in + result.tokens_out
+            )
+        return result
 
     async def structured[SchemaT: BaseModel](
         self, messages: Sequence[Message], schema: type[SchemaT], *, alias: str, **kwargs: Any

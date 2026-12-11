@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from app.config import get_settings
 from app.core.auth import AuthError, decode_session_token
+from app.core.context import set_user_id
 from app.core.errors import UnauthorizedError
 
 # Stable id for the local dev user (not a UUIDv7 — it is a fixed constant).
@@ -33,6 +34,7 @@ def get_current_user(request: Request) -> Principal:
     """Return the current principal, or raise if auth is required but absent."""
     settings = get_settings()
     if settings.dev_auth:
+        set_user_id(str(DEV_USER_ID))
         return Principal(id=DEV_USER_ID, display_name="Local Dev")
 
     token = request.cookies.get(settings.session_cookie_name)
@@ -40,6 +42,9 @@ def get_current_user(request: Request) -> Principal:
         raise UnauthorizedError("Authentication required")
     try:
         claims = decode_session_token(token, secret=settings.jwt_secret)
-        return Principal(id=UUID(claims["sub"]), display_name=str(claims.get("name", "")))
+        principal = Principal(id=UUID(claims["sub"]), display_name=str(claims.get("name", "")))
     except (AuthError, KeyError, ValueError) as exc:
         raise UnauthorizedError("Invalid or expired session") from exc
+    # Bind for the LLM gateway's per-user budget/quota accounting (M7-T3).
+    set_user_id(str(principal.id))
+    return principal

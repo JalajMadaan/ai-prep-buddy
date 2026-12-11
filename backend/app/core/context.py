@@ -10,6 +10,19 @@ from __future__ import annotations
 from contextvars import ContextVar, Token
 
 _request_id: ContextVar[str | None] = ContextVar("request_id", default=None)
+# The authenticated user id for the current request, so the LLM gateway can meter
+# budget/quota per user without threading the id through every service signature.
+_user_id: ContextVar[str | None] = ContextVar("user_id", default=None)
+
+
+def set_user_id(user_id: str | None) -> None:
+    """Bind the current request's user id (read by the LLM gateway for budgets)."""
+    _user_id.set(user_id)
+
+
+def get_user_id() -> str | None:
+    """Return the user id bound to the current context, if any."""
+    return _user_id.get()
 
 
 def set_request_id(request_id: str) -> Token[str | None]:
