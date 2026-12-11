@@ -37,6 +37,10 @@ services:
         value: "true"
       - key: COOKIE_SAMESITE
         value: none
+      # Allow any Vercel deployment origin (prod + previews) to call the API,
+      # so the frontend works without hardcoding its exact URL here.
+      - key: CORS_ALLOW_ORIGIN_REGEX
+        value: 'https://.*\.vercel\.app'
       # Redis-backed protections (we have Upstash in prod).
       - key: RATE_LIMIT_ENABLED
         value: "true"

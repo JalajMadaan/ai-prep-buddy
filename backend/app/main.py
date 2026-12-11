@@ -48,7 +48,10 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[settings.frontend_url],
+        allow_origins=[settings.frontend_url] if settings.frontend_url else [],
+        # Regex lets any Vercel origin (prod + preview deploys) call the API in prod
+        # without hardcoding one URL; empty -> None (only frontend_url allowed).
+        allow_origin_regex=settings.cors_allow_origin_regex or None,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

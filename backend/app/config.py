@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     dev_auth: bool = True
     public_base_url: str = "http://localhost:8000"
     frontend_url: str = "http://localhost:3000"
+    # Extra CORS origins by regex (empty = none). Set in prod to allow any Vercel
+    # deployment, e.g. r"https://.*\.vercel\.app", without hardcoding one URL.
+    cors_allow_origin_regex: str = ""
 
     # ---------- Auth (M7-T1) ----------
     # dev_auth=true bypasses login with a fixed local user. For real auth set
