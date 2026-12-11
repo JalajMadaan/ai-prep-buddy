@@ -21,12 +21,15 @@ from app.agents.interview.engine import build_interview_graph
 from app.agents.interview.state import InterviewLLM, PlanItem, build_initial_state
 from app.core.errors import NotFoundError
 from app.db.models.interview_session import InterviewSession, Turn
+from app.db.models.profile import Profile
 from app.db.repositories.questions import QuestionRepository
 from app.db.repositories.quiz import QuizRepository
 from app.interview.planner import InterviewCandidate, plan_interview
 from app.interview.rubrics import ROUND_RUBRIC
+from app.services.project_questions import ProjectQuestionService
 
 DEFAULT_ROUND_SIZE = 5
+PROJECT_ROUND = "project_deep_dive"
 
 LLMFactory = Callable[[str], InterviewLLM]
 
@@ -39,10 +42,18 @@ def _last_interviewer(transcript: list[dict[str, str]]) -> str:
 
 
 class InterviewService:
-    def __init__(self, session: AsyncSession, llm_factory: LLMFactory, checkpointer: Any) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        llm_factory: LLMFactory,
+        checkpointer: Any,
+        project_questions: ProjectQuestionService | None = None,
+    ) -> None:
         self._session = session
         self._llm_factory = llm_factory
         self._cp = checkpointer
+        # Only create() for the project round needs this; other call sites omit it.
+        self._project_questions = project_questions
 
     def _graph(self, persona: str) -> Any:
         return build_interview_graph(self._llm_factory(persona), checkpointer=self._cp)
@@ -80,36 +91,13 @@ class InterviewService:
             await self._session.flush()
             return session, ""
 
-        approved = [
-            q
-            for q in await QuestionRepository(self._session).list(status="approved", limit=500)
-            if q.kind == "interview" and q.round == round_type
-        ]
-        candidates = [
-            InterviewCandidate(
-                id=q.id, round=q.round or "", topic_ids=list(q.topic_ids), difficulty=q.difficulty
-            )
-            for q in approved
-        ]
-        mastery = await QuizRepository(self._session).mastery_by_topic(user_id)
-        ids = plan_interview(
-            candidates,
-            round_type=round_type,
-            mastery_by_topic=mastery,
-            seen_ids=set(),
-            size=DEFAULT_ROUND_SIZE,
-        )
-        by_id = {q.id: q for q in approved}
-        rubric_name = ROUND_RUBRIC.get(round_type, "")
-        plan: list[PlanItem] = [
-            PlanItem(
-                question_id=str(qid),
-                text=by_id[qid].text,
-                required_points=list(by_id[qid].answer.get("required_points", [])),
-                rubric=rubric_name,
-            )
-            for qid in ids
-        ]
+        plan: list[PlanItem] = []
+        if round_type == PROJECT_ROUND:
+            # Personalise the project round from the candidate's own resume; fall
+            # back to the static bank if they have no resume or generation is off.
+            plan = await self._project_plan(user_id)
+        if not plan:
+            plan = await self._bank_plan(user_id, round_type)
 
         session = InterviewSession(
             user_id=user_id,
@@ -131,6 +119,62 @@ class InterviewService:
         await self._sync_turns(session.id, state["transcript"], idempotency_key=None)
         await self._session.flush()
         return session, _last_interviewer(state["transcript"])
+
+    async def _bank_plan(self, user_id: uuid.UUID, round_type: str) -> list[PlanItem]:
+        """Build a plan by selecting approved bank questions for the round."""
+        approved = [
+            q
+            for q in await QuestionRepository(self._session).list(status="approved", limit=500)
+            if q.kind == "interview" and q.round == round_type
+        ]
+        candidates = [
+            InterviewCandidate(
+                id=q.id, round=q.round or "", topic_ids=list(q.topic_ids), difficulty=q.difficulty
+            )
+            for q in approved
+        ]
+        mastery = await QuizRepository(self._session).mastery_by_topic(user_id)
+        ids = plan_interview(
+            candidates,
+            round_type=round_type,
+            mastery_by_topic=mastery,
+            seen_ids=set(),
+            size=DEFAULT_ROUND_SIZE,
+        )
+        by_id = {q.id: q for q in approved}
+        rubric_name = ROUND_RUBRIC.get(round_type, "")
+        return [
+            PlanItem(
+                question_id=str(qid),
+                text=by_id[qid].text,
+                required_points=list(by_id[qid].answer.get("required_points", [])),
+                rubric=rubric_name,
+            )
+            for qid in ids
+        ]
+
+    async def _project_plan(self, user_id: uuid.UUID) -> list[PlanItem]:
+        """Build a project-round plan from the candidate's resume facts (empty if none)."""
+        if self._project_questions is None:
+            return []
+        profile = await self._session.get(Profile, user_id)
+        facts = profile.resume_facts if profile else {}
+        if not facts or not facts.get("projects"):
+            return []
+        try:
+            questions = await self._project_questions.generate(facts, limit=DEFAULT_ROUND_SIZE)
+        except Exception:  # generation failure -> fall back to the bank
+            return []
+        rubric_name = ROUND_RUBRIC.get(PROJECT_ROUND, "")
+        return [
+            PlanItem(
+                question_id=str(uuid.uuid4()),
+                text=q.text,
+                required_points=list(q.required_points),
+                rubric=rubric_name,
+            )
+            for q in questions
+        ]
 
     async def turn(
         self, session_id: uuid.UUID, *, text: str, idempotency_key: str | None = None

@@ -24,6 +24,7 @@ from app.db.session import get_session
 from app.evals.judge import JUDGE_VERSION
 from app.llm.gateway import Gateway
 from app.services.interview import InterviewService
+from app.services.project_questions import ProjectQuestionService
 from app.workers.main import enqueue_score
 
 router = APIRouter(prefix="/v1/interviews", tags=["interviews"])
@@ -65,7 +66,9 @@ async def create_interview(
 ) -> dict[str, Any]:
     await UserRepository(session).ensure(user.id, display_name=user.display_name)
     async with interview_saver() as saver:
-        service = InterviewService(session, _llm_factory(), saver)
+        service = InterviewService(
+            session, _llm_factory(), saver, project_questions=ProjectQuestionService(Gateway())
+        )
         interview, first_message = await service.create(
             user_id=user.id,
             round_type=req.round,
