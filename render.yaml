@@ -18,11 +18,12 @@ services:
     dockerfilePath: ./infra/docker/Dockerfile
     dockerContext: .
     healthCheckPath: /healthz # liveness only (no backing-service deps) so a cold dep can't fail the deploy
-    # Run migrations, then start the API. `alembic upgrade head` is idempotent.
-    dockerCommand: "sh -c 'alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port $PORT'"
-    # Fast-follow once 512MB memory headroom is confirmed: also run the arq worker
-    # here (enables resume-parse + interview scoring) by switching to:
-    #   "sh -c 'alembic upgrade head && arq app.workers.main.WorkerSettings & exec uvicorn app.main:app --host 0.0.0.0 --port $PORT'"
+    # Startup = the image CMD (infra/docker/Dockerfile): `alembic upgrade head`
+    # (idempotent) then uvicorn. We do NOT set dockerCommand here: Render wraps it
+    # in its own shell, so a nested `sh -c '...'` gets mangled (status 127). Letting
+    # Docker run the exec-form CMD directly is the reliable path.
+    # Worker fast-follow (resume-parse + interview scoring), once 512MB headroom is
+    # confirmed: add a start script that also launches `arq app.workers.main.WorkerSettings`.
     envVars:
       - key: APP_ENV
         value: prod
