@@ -1,0 +1,48 @@
+# Build context = repo root. The Dockerfile copies only backend/{app,alembic,
+# alembic.ini,pyproject.toml,uv.lock} and voice_agent/, but trimming the context
+# keeps the upload small and prevents anything secret from ever entering an image.
+
+# Secrets — never in an image.
+.env
+.env.*
+!.env.example
+
+# Python envs / caches
+.venv
+**/.venv
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+
+# Frontend ships to Vercel, not into the backend image.
+frontend/
+
+# Not needed at runtime (KB lives in Qdrant; ingestion runs as a separate step).
+content/
+docs/
+evals/
+training/
+
+# Tests, notebooks, local tooling
+backend/tests/
+**/*.ipynb
+
+# VCS / CI / editor
+.git/
+.github/
+.gitignore
+.gitattributes
+.pre-commit-config.yaml
+.vscode/
+.idea/
+
+# Local infra + build artifacts
+docker-compose.yml
+infra/postgres/
+**/*.log
