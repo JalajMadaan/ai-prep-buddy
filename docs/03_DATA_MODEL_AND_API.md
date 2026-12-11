@@ -2,6 +2,8 @@
 
 All primary keys are UUIDv7. All timestamps are `timestamptz` in UTC. Every user-owned table has `user_id` and every query filters by it. Text that may contain personal data is stored masked (`*_masked` columns).
 
+**Canonical content files** (not tables): the topic taxonomy lives in `content/taxonomy.yaml` (id / area / label / aliases) and the interview-round taxonomy in `content/rounds.yaml` (round → tested topic areas + weights, with overlaps). `questions.topic_ids`, `job_posts.required_topics`, `skill_states.topic_id` and `interview_sessions.round` all reference these. Difficulty is stored 1–5 on `questions` and surfaced as easy/medium/hard bands.
+
 ## 1. PostgreSQL tables
 
 ### Users and profiles
@@ -9,8 +11,8 @@ All primary keys are UUIDv7. All timestamps are `timestamptz` in UTC. Every user
 | Table | Columns | Notes |
 |---|---|---|
 | `users` | id, github_id (unique), display_name, email_hash, created_at, settings jsonb | `settings`: preferred persona, daily quiz size, voice enabled, audio retention opt-in |
-| `profiles` | user_id (PK, FK), resume_blob_key, resume_facts jsonb, target_roles text[], updated_at | `resume_facts`: masked, structured (skills, projects[{name, tech, decisions, impact}]) |
-| `job_posts` | id, user_id, company, title, text_masked, required_topics jsonb, seniority, created_at | `required_topics`: list of {topic_id, weight} |
+| `profiles` | user_id (PK, FK), resume_blob_key, resume_facts jsonb, target_roles text[], updated_at | `resume_facts`: masked, structured (skills, projects[{name, tech, decisions, impact}]). `target_roles`: role enum values (lead DS, ML eng, AI eng, forward-deployed eng, data analyst) — see §topic taxonomy / rounds |
+| `job_posts` | id, user_id, company, title, industry, text_masked, required_topics jsonb, seniority, created_at | `required_topics`: list of {topic_id, weight}. `industry` (finance, ecommerce, …) added M6-T4 |
 
 ### Knowledge base
 

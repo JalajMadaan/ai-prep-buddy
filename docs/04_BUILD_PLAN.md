@@ -300,8 +300,15 @@ Ten milestones, about 16 weeks at 15–20 hours a week. Each milestone ends with
 - **Build:** structured extraction to taxonomy topics; unknown skills mapped to the nearest topic by embedding.
 - **[YOU-WRITE]** evaluation on 20 hand-labelled job posts (topic precision, recall, F1).
 
-### M6-T4 Gap analysis and readiness
+### M6-T4 Interview dimensions + gap analysis and readiness
+Scope expanded 2026-12-11 (owner): the interview "dimensions" below were **folded into this ticket** because per-round readiness can't be computed without knowing which topics each round tests. Split into commits.
+- **Build:**
+  - `content/rounds.yaml` — the **round taxonomy**: each round → the topic ids/areas it tests, with weights, and rounds may **overlap** (e.g. `ml_system_design` tests `ml.*` + `sd.*`). Full round set: DSA/coding, ML depth, ML system design, GenAI system design, Stats/experimentation, SQL/analytics, Case/business & product sense, Project deep-dive, Behavioural.
+  - **Role enum** (lead data scientist, ML engineer, AI engineer, forward-deployed engineer, data analyst) with a role → relevant-rounds map; supersedes the free-text use of `profiles.target_roles`.
+  - **Industry** tag (finance, ecommerce, healthcare, …) added to `job_posts` (and available on questions for tailoring).
+  - **Difficulty bands** — expose easy (1–2) / medium (3) / hard (4–5) over the existing `questions.difficulty` 1–5.
 - **[YOU-WRITE]** readiness per round = Σ(topic weight × mastery × confidence) / Σ(weights) over the topics that round tests, plus a penalty for untested topics.
+- **Note:** the question bank is still GenAI-heavy, so many broadened topics/rounds read as "untested" until content is written for them (follow-on content work, ADR 0007).
 
 ### M6-T5 Plan generator
 - **Build:** deterministic scheduler (daily quiz, study topics, mock rounds spread over the weeks), LLM only for wording; `POST /v1/plans`, `GET /v1/plans/{id}`.

@@ -2,7 +2,7 @@
 
 ## 1. One-line pitch
 
-AI Prep Buddy is an AI prep coach for AI engineering interviews: it interviews you, quizzes you, answers your questions with sources, and plans your preparation, all driven by one map of what you know and don't know.
+AI Prep Buddy is a prep coach for data science, ML and AI/GenAI engineering interviews — across topics (classical ML, deep learning, CV, time series, stats, SQL/analytics, GenAI, DSA) and round types (ML depth, ML system design, GenAI system design, stats/experimentation, SQL/analytics, case/business, project deep-dive, DSA, behavioural). It interviews you, quizzes you, answers your questions with sources, and plans your preparation, all driven by one map of what you know and don't know.
 
 ## 2. Users
 
@@ -99,6 +99,35 @@ The new areas and their ids live in `content/taxonomy.yaml`:
 | Safety and security | `sec.prompt_injection`, `sec.pii`, `sec.guardrails` |
 | Cloud and MLOps | `ops.containers`, `ops.azure`, `ops.aws`, `ops.cicd`, `ops.iac`, `ops.monitoring` |
 | Behavioural | `beh.ownership`, `beh.conflict`, `beh.failure`, `beh.ambiguity` |
+
+### Interview rounds, roles, difficulty and tags (added M6-T4)
+
+A mock targets one **round**; readiness is computed per round. Rounds are defined in
+`content/rounds.yaml` as the taxonomy topic areas they test, with weights, and rounds
+may **overlap** (ML system design draws on both ML and system-design topics):
+
+| Round | Tests (topic areas) |
+|---|---|
+| DSA / coding | `dsa.*`, `prog.*` |
+| ML depth | `cml.*`, `dl.*`, `ml.*`, `nlp.*` |
+| ML system design | `ml.*` + `sd.*` (+ `serve.*`, `data.*`) |
+| GenAI system design | `rag.*`, `ret.*`, `agent.*`, `llm.*`, `sd.*` |
+| Stats / experimentation | `stat.*` |
+| SQL / analytics | `data.*`, `prod.*` |
+| Case / business & product | `biz.*`, `prod.*`, `beh.*` |
+| Project deep-dive | from `resume_facts` (M6-T6) |
+| Behavioural | `beh.*` |
+
+**Roles** (enum): lead data scientist, ML engineer, AI engineer, forward-deployed
+engineer, data analyst. A role maps to the rounds that matter for it (e.g. ML engineer
+→ ML depth + ML system design + DSA + project + behavioural), which seeds the planner.
+
+**Difficulty**: questions carry a 1–5 difficulty; surfaced to users as bands —
+easy (1–2), medium (3), hard (4–5).
+
+**Tags**: `company_tag` (with a public source URL; see content policy) and `industry`
+(finance, ecommerce, healthcare, …) on questions and job posts, for tailoring drills
+and mocks.
 
 ## 5. Scope
 
