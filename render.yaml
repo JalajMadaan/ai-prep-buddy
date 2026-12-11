@@ -50,6 +50,13 @@ services:
         value: "true"
       - key: STUDY_CACHE_ENABLED
         value: "true"
+      # 512MB free tier: drop the cross-encoder reranker (one fewer ONNX model)
+      # and cap ONNX threads so the embedding model fits in memory. Re-enable
+      # rerank once on a larger instance.
+      - key: RERANK_ENABLED
+        value: "false"
+      - key: OMP_NUM_THREADS
+        value: "1"
       # Conserve Upstash's monthly command budget while the worker polls.
       - key: ARQ_POLL_DELAY_SECONDS
         value: "2"
