@@ -144,6 +144,11 @@ class Settings(BaseSettings):
     jobpost_topic_match_threshold: float = 0.45
     jobpost_max_topics: int = 12
 
+    # ---------- Readiness / gap analysis (M6-T4) ----------
+    # A tested topic at or above this mastery is "strong"; tested-but-below is
+    # "weak"; a topic with no skill state is "untested" (counts against readiness).
+    readiness_strong_threshold: float = 0.7
+
     # ---------- Budgets and quotas ----------
     budget_usd_per_user_day: float = 0.50
     budget_usd_global_day: float = 3.00
