@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.question_index import QdrantQuestionIndex
 from app.api.deps import Principal, get_current_user
+from app.api.limits import enforce_rate_limit
 from app.db.repositories.conversations import ConversationRepository
 from app.db.repositories.users import UserRepository
 from app.db.session import get_session
@@ -52,7 +53,7 @@ async def create_conversation(
     return {"id": str(conv.id)}
 
 
-@router.post("/ask")
+@router.post("/ask", dependencies=[Depends(enforce_rate_limit)])
 async def ask(
     req: AskRequest, _user: Annotated[Principal, Depends(get_current_user)]
 ) -> StreamingResponse:

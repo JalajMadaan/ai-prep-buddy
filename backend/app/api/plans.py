@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import Principal, get_current_user
+from app.api.limits import enforce_rate_limit
 from app.config import get_settings
 from app.core.errors import NotFoundError, ValidationError
 from app.db.models.job_post import JobPost
@@ -43,7 +44,7 @@ def _plan_payload(plan: Plan) -> dict[str, Any]:
     }
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(enforce_rate_limit)])
 async def create_plan(
     body: PlanRequest,
     user: Annotated[Principal, Depends(get_current_user)],

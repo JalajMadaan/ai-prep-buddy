@@ -173,7 +173,11 @@ class Settings(BaseSettings):
     budget_usd_global_day: float = 3.00
     budget_usd_per_eval_run: float = 1.00
     quota_voice_minutes_per_user_day: int = 30
+    quota_tokens_per_user_day: int = 200_000  # enforced with user-aware accounting in M7-T3
     rate_limit_per_min: int = 30
+    # Limits need Redis; off locally/in tests, on in prod. (M7-T2)
+    rate_limit_enabled: bool = False
+    quota_enabled: bool = False
 
     @property
     def is_prod(self) -> bool:

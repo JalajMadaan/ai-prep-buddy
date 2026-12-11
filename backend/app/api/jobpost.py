@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import Principal, get_current_user
+from app.api.limits import enforce_rate_limit
 from app.core.errors import ValidationError
 from app.db.repositories.users import UserRepository
 from app.db.session import get_session
@@ -31,7 +32,7 @@ class JobPostRequest(BaseModel):
     title: str | None = None
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(enforce_rate_limit)])
 async def create_job_post(
     body: JobPostRequest,
     user: Annotated[Principal, Depends(get_current_user)],

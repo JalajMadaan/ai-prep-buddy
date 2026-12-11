@@ -25,8 +25,10 @@ class AppError(Exception):
     code: str = "INTERNAL_ERROR"
     status_code: int = 500
 
-    def __init__(self, message: str | None = None) -> None:
+    def __init__(self, message: str | None = None, *, retry_after: int | None = None) -> None:
         self.message = message or self.__class__.__name__
+        # Seconds the client should wait before retrying (429s) -> Retry-After header.
+        self.retry_after = retry_after
         super().__init__(self.message)
 
 
@@ -75,8 +77,11 @@ def _error_body(code: str, message: str) -> dict[str, dict[str, str | None]]:
 
 
 async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
-    """Map a domain error to the stable error JSON shape."""
-    return JSONResponse(status_code=exc.status_code, content=_error_body(exc.code, exc.message))
+    """Map a domain error to the stable error JSON shape (with Retry-After on 429s)."""
+    headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after is not None else None
+    return JSONResponse(
+        status_code=exc.status_code, content=_error_body(exc.code, exc.message), headers=headers
+    )
 
 
 async def unhandled_error_handler(_request: Request, _exc: Exception) -> JSONResponse:

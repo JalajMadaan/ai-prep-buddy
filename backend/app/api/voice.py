@@ -13,8 +13,11 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.ratelimit import DailyQuota
 from app.api.deps import Principal, get_current_user
-from app.core.errors import ForbiddenError, NotFoundError
+from app.config import get_settings
+from app.core.errors import ForbiddenError, NotFoundError, QuotaExceededError
+from app.core.ratelimit import seconds_until_utc_midnight
 from app.db.models.interview_session import InterviewSession
 from app.db.session import get_session
 from app.services.voice import VoiceService
@@ -46,6 +49,19 @@ async def token(
         raise NotFoundError(f"Interview {req.session_id} not found")
     if interview.user_id != user.id:
         raise ForbiddenError("Not your interview session")
+
+    settings = get_settings()
+    if settings.quota_enabled:
+        # A voice token authorises a room-join, so this is where we meter minutes.
+        quota = DailyQuota.from_settings(settings)
+        used = await quota.used("voice_minutes", str(user.id))
+        if used + interview.planned_minutes > settings.quota_voice_minutes_per_user_day:
+            raise QuotaExceededError(
+                "Daily voice-minute quota exceeded",
+                retry_after=seconds_until_utc_midnight(),
+            )
+        await quota.add("voice_minutes", str(user.id), interview.planned_minutes)
+
     minted = VoiceService().mint(
         session_id=req.session_id, identity=str(user.id), display_name=user.display_name
     )

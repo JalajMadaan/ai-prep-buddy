@@ -17,6 +17,7 @@ from app.agents.interview.checkpointer import interview_saver
 from app.agents.interview.llm import GroqInterviewLLM
 from app.agents.interview.state import InterviewLLM
 from app.api.deps import Principal, get_current_user
+from app.api.limits import enforce_rate_limit
 from app.core.errors import NotFoundError
 from app.db.repositories.interview import InterviewReportRepository
 from app.db.repositories.users import UserRepository
@@ -58,7 +59,7 @@ def _sse(event: str, data: dict[str, object]) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(enforce_rate_limit)])
 async def create_interview(
     req: CreateInterviewRequest,
     user: Annotated[Principal, Depends(get_current_user)],
@@ -81,7 +82,7 @@ async def create_interview(
     return {"session_id": str(interview.id), "first_message": first_message}
 
 
-@router.post("/{session_id}/turns")
+@router.post("/{session_id}/turns", dependencies=[Depends(enforce_rate_limit)])
 async def post_turn(
     session_id: UUID,
     req: TurnRequest,
