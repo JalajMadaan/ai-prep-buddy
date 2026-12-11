@@ -149,6 +149,11 @@ class Settings(BaseSettings):
     # "weak"; a topic with no skill state is "untested" (counts against readiness).
     readiness_strong_threshold: float = 0.7
 
+    # ---------- Plan generator (M6-T5) ----------
+    plan_default_weeks: int = 4
+    plan_max_weeks: int = 12
+    plan_max_rounds: int = 5  # at most this many distinct mock rounds in a plan
+
     # ---------- Budgets and quotas ----------
     budget_usd_per_user_day: float = 0.50
     budget_usd_global_day: float = 3.00
