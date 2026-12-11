@@ -52,4 +52,5 @@ async def create_job_post(
         "id": str(job_post.id),
         "required_topics": job_post.required_topics,
         "seniority": job_post.seniority,
+        "industry": job_post.industry,
     }

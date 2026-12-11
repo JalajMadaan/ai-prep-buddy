@@ -27,6 +27,7 @@ class JobPost(UUIDAuditBase):
     )
     company: Mapped[str | None] = mapped_column(String(256), nullable=True)
     title: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    industry: Mapped[str | None] = mapped_column(String(64), nullable=True)  # finance, ecommerce, …
     text_masked: Mapped[str] = mapped_column(Text, nullable=False, default="")
     required_topics: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, nullable=False, default=list, server_default=sa_text("'[]'::jsonb")

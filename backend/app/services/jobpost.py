@@ -48,6 +48,7 @@ class ExtractedSkill(BaseModel):
 class ExtractedJobPost(BaseModel):
     skills: list[ExtractedSkill] = []
     seniority: Seniority = "mid"
+    industry: str = ""
 
 
 class JobPostService:
@@ -82,7 +83,7 @@ class JobPostService:
                     reasons=verdict.reasons,
                 )
         prompt = render_prompt(
-            "jobpost_extract", 1, topic_catalog=topic_catalog(), job_post=wrap_untrusted(masked)
+            "jobpost_extract", 2, topic_catalog=topic_catalog(), job_post=wrap_untrusted(masked)
         )
         return await self._gateway.structured(
             [{"role": "user", "content": prompt}], ExtractedJobPost, alias="fast"
@@ -139,6 +140,7 @@ class JobPostService:
             user_id=user_id,
             company=company,
             title=title,
+            industry=extracted.industry or None,
             text_masked=masked,
             required_topics=required_topics,
             seniority=extracted.seniority,

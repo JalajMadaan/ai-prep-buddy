@@ -55,6 +55,7 @@ async def test_create_persists_job_post() -> None:
         extracted = ExtractedJobPost(
             skills=[ExtractedSkill(name="RAG", topic_id="rag.chunking")],
             seniority="senior",
+            industry="finance",
         )
         async with sm() as s:
             svc = JobPostService(s, _FakeGateway(extracted), mapper=_FakeMapper([]))  # type: ignore[arg-type]
@@ -67,6 +68,7 @@ async def test_create_persists_job_post() -> None:
         async with sm() as s:
             row = (await s.execute(select(JobPost).where(JobPost.id == jp_id))).scalar_one()
         assert row.seniority == "senior"
+        assert row.industry == "finance"
         assert row.required_topics == [{"topic_id": "rag.chunking", "weight": 1.0}]
         assert "a@b.com" not in row.text_masked and "[EMAIL]" in row.text_masked  # masked at rest
     finally:
