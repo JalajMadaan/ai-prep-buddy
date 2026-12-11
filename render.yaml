@@ -1,0 +1,77 @@
+# Render Blueprint — provisions the backend API from our Dockerfile.
+#
+# Deploy:  Render dashboard -> New -> Blueprint -> pick this repo -> Apply,
+# then fill the `sync: false` env vars (from your .env.prod) in the dashboard.
+#
+# Data services (Postgres/Redis/Qdrant) are EXTERNAL free tiers (Neon/Upstash/
+# Qdrant Cloud); their URLs + keys live only in the dashboard (sync: false),
+# never in git. The API image is built from infra/docker/Dockerfile (api target,
+# which is the Dockerfile's last/default stage).
+services:
+  - type: web
+    name: ai-prep-buddy-api
+    runtime: docker
+    repo: https://github.com/JalajMadaan/ai-prep-buddy
+    branch: main
+    region: singapore # co-located with Neon + Upstash. If the free plan rejects it, use: oregon
+    plan: free
+    dockerfilePath: ./infra/docker/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz # liveness only (no backing-service deps) so a cold dep can't fail the deploy
+    # Run migrations, then start the API. `alembic upgrade head` is idempotent.
+    dockerCommand: "sh -c 'alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port $PORT'"
+    # Fast-follow once 512MB memory headroom is confirmed: also run the arq worker
+    # here (enables resume-parse + interview scoring) by switching to:
+    #   "sh -c 'alembic upgrade head && arq app.workers.main.WorkerSettings & exec uvicorn app.main:app --host 0.0.0.0 --port $PORT'"
+    envVars:
+      - key: APP_ENV
+        value: prod
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      # Smoke-test with dev auth; flip to false + add a GitHub OAuth app before sharing.
+      - key: DEV_AUTH
+        value: "true"
+      # Cross-site cookies (Vercel frontend <-> Render API).
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: none
+      # Redis-backed protections (we have Upstash in prod).
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: QUOTA_ENABLED
+        value: "true"
+      - key: BUDGETS_ENABLED
+        value: "true"
+      - key: STUDY_CACHE_ENABLED
+        value: "true"
+      # Conserve Upstash's monthly command budget while the worker polls.
+      - key: ARQ_POLL_DELAY_SECONDS
+        value: "2"
+      # LLM (Groq) — non-secret model ids (the key itself is a secret, below).
+      - key: LLM_FAST_MODEL
+        value: groq/openai/gpt-oss-20b
+      - key: LLM_STRONG_MODEL
+        value: groq/openai/gpt-oss-120b
+      - key: LLM_JUDGE_MODEL
+        value: groq/openai/gpt-oss-120b
+      - key: LLM_TIMEOUT_FAST_S
+        value: "30"
+      # ---- secrets / connection strings: paste these in the dashboard ----
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true # Render generates a strong secret; nothing to paste
+      # Set after the Vercel frontend exists (used for CORS + cookies).
+      - key: FRONTEND_URL
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false

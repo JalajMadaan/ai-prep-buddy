@@ -100,7 +100,7 @@ requires-dist = [
     { name = "pyjwt", specifier = ">=2.9.0" },
     { name = "python-multipart", specifier = ">=0.0.12" },
     { name = "pyyaml", specifier = ">=6.0.3" },
-    { name = "qdrant-client", specifier = ">=1.12.1,<1.13" },
+    { name = "qdrant-client", specifier = ">=1.12.1,<1.21" },
     { name = "rapidfuzz", specifier = ">=3.14.7" },
     { name = "redis", specifier = ">=8.1.0" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1.8" },

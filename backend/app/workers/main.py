@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import ClassVar
 
+from app.config import get_settings
 from app.core.eventloop import configure_event_loop
 from app.workers.enqueue import (
     _redis_settings,
@@ -38,3 +39,4 @@ class WorkerSettings:
         parse_resume,
     ]
     redis_settings = _redis_settings()
+    poll_delay = get_settings().arq_poll_delay_seconds

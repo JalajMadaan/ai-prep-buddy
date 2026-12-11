@@ -57,9 +57,11 @@ async def _check_redis() -> bool:
 
 
 async def _check_qdrant() -> bool:
+    settings = get_settings()
+    headers = {"api-key": settings.qdrant_api_key} if settings.qdrant_api_key else None
     try:
         async with httpx.AsyncClient(timeout=2.0) as http:
-            resp = await http.get(f"{get_settings().qdrant_url}/readyz")
+            resp = await http.get(f"{settings.qdrant_url}/readyz", headers=headers)
             return resp.status_code == 200
     except Exception:
         return False

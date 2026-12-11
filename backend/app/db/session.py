@@ -17,17 +17,20 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.config import get_settings
+from app.db.url import normalize_db_url
 
 
 @lru_cache
 def get_engine() -> AsyncEngine:
     """Return the process-wide async engine (one connection pool)."""
     settings = get_settings()
+    url, connect_args = normalize_db_url(settings.database_url)
     return create_async_engine(
-        settings.database_url,
+        url,
         pool_pre_ping=True,  # detect dropped connections before handing them out
         pool_size=settings.db_pool_size,
         max_overflow=settings.db_max_overflow,
+        connect_args=connect_args,
     )
 
 

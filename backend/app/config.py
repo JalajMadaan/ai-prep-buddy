@@ -189,6 +189,12 @@ class Settings(BaseSettings):
     study_cache_max_entries: int = 500  # per (kb_version, style) bucket
     study_cache_ttl_seconds: int = 7 * 24 * 3600
 
+    # ---------- Background worker / arq (M7-T6) ----------
+    # The worker polls Redis for jobs. On a managed Redis with a monthly command
+    # budget (e.g. Upstash free), raise this in prod so idle polling doesn't burn
+    # the quota; background jobs tolerate a few seconds of extra pickup latency.
+    arq_poll_delay_seconds: float = 0.5
+
     @property
     def is_prod(self) -> bool:
         """True when running in the production environment."""

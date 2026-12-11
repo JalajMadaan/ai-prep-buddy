@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.config import get_settings
 from app.db.models import Base
+from app.db.url import normalize_db_url
 
 config = context.config
 if config.config_file_name is not None:
@@ -22,7 +23,8 @@ target_metadata = Base.metadata
 
 
 def get_url() -> str:
-    return get_settings().database_url
+    url, _ = normalize_db_url(get_settings().database_url)
+    return url
 
 
 def run_migrations_offline() -> None:
@@ -44,7 +46,8 @@ def do_run_migrations(connection: Connection) -> None:
 
 
 async def run_migrations_online() -> None:
-    engine = create_async_engine(get_url(), pool_pre_ping=True)
+    _, connect_args = normalize_db_url(get_settings().database_url)
+    engine = create_async_engine(get_url(), pool_pre_ping=True, connect_args=connect_args)
     async with engine.connect() as connection:
         await connection.run_sync(do_run_migrations)
     await engine.dispose()
