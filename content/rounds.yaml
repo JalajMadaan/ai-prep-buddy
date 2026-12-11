@@ -1,0 +1,60 @@
+# Interview round taxonomy (M6-T4). Each round lists the taxonomy topic areas it
+# tests; readiness is computed per round over these topics. Entries are either an
+# exact topic id (e.g. `data.sql`) or a glob `prefix.*` expanded against
+# content/taxonomy.yaml at load time. Rounds may OVERLAP (ML system design draws on
+# both ML and system-design topics) — that's expected and fine.
+#
+# Topic weight within a round is uniform (1.0) for now; job-targeted readiness uses
+# the real {topic_id, weight} from job_posts.required_topics instead. Per-round
+# weights can be added later without changing the readiness formula.
+rounds:
+  - id: dsa
+    label: DSA / coding
+    topics: [dsa.*, prog.*]
+  - id: ml_depth
+    label: ML depth
+    topics: [cml.*, dl.*, ml.*, nlp.*, cv.*, ts.*]
+  - id: ml_system_design
+    label: ML system design
+    topics: [ml.*, sd.*, serve.*, data.pipelines_etl, data.spark_bigdata, ops.monitoring]
+  - id: genai_system_design
+    label: GenAI system design
+    topics: [rag.*, ret.*, agent.*, llm.*, sd.*, serve.*, eval.*, sec.*]
+  - id: stats_experimentation
+    label: Stats / experimentation
+    topics: [stat.*]
+  - id: sql_analytics
+    label: SQL / analytics
+    topics: [data.*, prod.*]
+  - id: case_business
+    label: Case / business & product
+    topics: [biz.*, prod.*, beh.ambiguity]
+  - id: project_deep_dive
+    label: Project deep-dive
+    # Topics are driven by the candidate's resume_facts at runtime (M6-T6); the
+    # behavioural core applies to how they tell the story.
+    topics: [beh.ownership, beh.failure]
+  - id: behavioural
+    label: Behavioural
+    topics: [beh.*]
+
+# Role -> the rounds that matter for it. Seeds the planner and the readiness view.
+roles:
+  - id: data_scientist
+    label: Data Scientist
+    rounds: [ml_depth, stats_experimentation, sql_analytics, case_business, project_deep_dive, behavioural]
+  - id: lead_data_scientist
+    label: Lead Data Scientist
+    rounds: [ml_depth, ml_system_design, stats_experimentation, case_business, project_deep_dive, behavioural]
+  - id: ml_engineer
+    label: ML Engineer
+    rounds: [ml_depth, ml_system_design, dsa, project_deep_dive, behavioural]
+  - id: ai_engineer
+    label: AI Engineer
+    rounds: [genai_system_design, ml_system_design, ml_depth, project_deep_dive, behavioural]
+  - id: forward_deployed_engineer
+    label: Forward Deployed Engineer
+    rounds: [genai_system_design, ml_system_design, case_business, project_deep_dive, behavioural]
+  - id: data_analyst
+    label: Data Analyst
+    rounds: [sql_analytics, stats_experimentation, case_business, behavioural]
