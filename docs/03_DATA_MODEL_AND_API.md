@@ -56,7 +56,7 @@ LangGraph's Postgres checkpointer creates its own tables (`checkpoints`, `checkp
 |---|---|---|
 | `skill_states` | user_id, topic_id, mastery (0–1), confidence (0–1), attempts, last_evidence_at | PK (user_id, topic_id) |
 | `skill_events` | id, user_id, topic_id, source (quiz, interview, study), delta, evidence_ref, created_at | Audit trail for every mastery change |
-| `plans` | id, user_id, job_post_id, weeks, items jsonb, readiness jsonb, created_at | `items`: [{day, kind (study, quiz, mock), topic_ids, round}] |
+| `plans` | id, user_id, job_post_id, weeks, items jsonb, readiness jsonb, summary, created_at | `items`: [{day, kind (study, quiz, mock), topic_ids, round}]. `readiness`: snapshot at creation; `summary`: LLM-worded overview (M6-T5) |
 
 ### Feedback, evals, costs
 
