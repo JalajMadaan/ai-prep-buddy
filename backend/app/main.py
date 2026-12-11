@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.api.admin import router as admin_router
+from app.api.auth import router as auth_router
 from app.api.feedback import router as feedback_router
 from app.api.grading import router as grading_router
 from app.api.health import router as health_router
@@ -25,6 +26,7 @@ from app.api.skills import router as skills_router
 from app.api.study import router as study_router
 from app.api.voice import router as voice_router
 from app.config import get_settings
+from app.core.csrf import make_csrf_middleware
 from app.core.errors import register_exception_handlers
 from app.core.eventloop import configure_event_loop
 from app.core.logging import setup_logging
@@ -41,6 +43,9 @@ def create_app() -> FastAPI:
     app = FastAPI(title="AI Prep Buddy", version="0.1.0")
 
     app.middleware("http")(request_id_middleware)
+    app.middleware("http")(
+        make_csrf_middleware(csrf_cookie_name=settings.csrf_cookie_name, dev_auth=settings.dev_auth)
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.frontend_url],
@@ -50,6 +55,7 @@ def create_app() -> FastAPI:
     )
     register_exception_handlers(app)
     app.include_router(health_router)
+    app.include_router(auth_router)
     app.include_router(study_router)
     app.include_router(admin_router)
     app.include_router(quiz_router)

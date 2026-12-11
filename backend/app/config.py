@@ -43,6 +43,20 @@ class Settings(BaseSettings):
     public_base_url: str = "http://localhost:8000"
     frontend_url: str = "http://localhost:3000"
 
+    # ---------- Auth (M7-T1) ----------
+    # dev_auth=true bypasses login with a fixed local user. For real auth set
+    # dev_auth=false and supply the GitHub OAuth app credentials + a jwt_secret.
+    github_client_id: str = ""
+    github_client_secret: str = ""
+    oauth_redirect_uri: str = "http://localhost:8000/v1/auth/callback"
+    jwt_secret: str = "dev-insecure-change-me-in-production"  # >=32 bytes; override in prod
+    session_cookie_name: str = "session"
+    csrf_cookie_name: str = "csrf"
+    session_ttl_seconds: int = 7 * 24 * 3600
+    oauth_state_ttl_seconds: int = 600
+    cookie_secure: bool = False  # true in prod (HTTPS); false for local http
+    cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+
     # ---------- Data ----------
     database_url: str = "postgresql+asyncpg://app:app@localhost:5432/app"
     db_pool_size: int = 5
