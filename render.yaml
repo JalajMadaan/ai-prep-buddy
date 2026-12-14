@@ -80,6 +80,12 @@ services:
         sync: false
       - key: QDRANT_API_KEY
         sync: false
+      # Cloudflare Workers AI: runs dense embeddings off-box (free, same bge-small)
+      # so the ONNX model never loads here and the 512MB instance fits.
+      - key: CF_ACCOUNT_ID
+        sync: false
+      - key: CF_API_TOKEN
+        sync: false
       - key: JWT_SECRET
         generateValue: true # Render generates a strong secret; nothing to paste
       # Set after the Vercel frontend exists (used for CORS + cookies).

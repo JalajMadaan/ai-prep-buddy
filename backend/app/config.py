@@ -192,6 +192,16 @@ class Settings(BaseSettings):
     study_cache_max_entries: int = 500  # per (kb_version, style) bucket
     study_cache_ttl_seconds: int = 7 * 24 * 3600
 
+    # ---------- Dense-embedding offload: Cloudflare Workers AI (M7 deploy) ----------
+    # When both cf_account_id and cf_api_token are set, DENSE embeddings (query +
+    # ingest) are computed by Cloudflare Workers AI (free, same bge-small model)
+    # instead of loading the ONNX model in-process -> fits a 512 MB host. Sparse
+    # (BM25) stays local (lightweight). Empty -> local fastembed as before.
+    cf_account_id: str = ""
+    cf_api_token: str = ""
+    cf_embed_model: str = "@cf/baai/bge-small-en-v1.5"
+    cf_embed_timeout_s: float = 15.0
+
     # ---------- Background worker / arq (M7-T6) ----------
     # The worker polls Redis for jobs. On a managed Redis with a monthly command
     # budget (e.g. Upstash free), raise this in prod so idle polling doesn't burn
