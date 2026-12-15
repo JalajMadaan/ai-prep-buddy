@@ -109,3 +109,54 @@ async def test_study_service_serves_cache_without_llm() -> None:
     assert any(e[0] == "token" and e[1]["text"] == "cached answer" for e in events)
     assert any(e[0] == "citation" for e in events)
     assert events[-1] == ("done", {"cached": True, "abstained": False, "source": "kb"})
+
+
+class _RefusalCacheHit:
+    """Legacy poison: the old code cached the refusal sentence with abstained=False."""
+
+    async def lookup(self, query: str, style: str, kb_version: int) -> CachedAnswer:
+        return CachedAnswer(
+            answer="This isn't covered in the knowledge base yet.", citations=[], abstained=False
+        )
+
+    async def store(self, *a: Any, **k: Any) -> None:  # pragma: no cover
+        raise AssertionError("store must not run on a hit")
+
+
+class _EmptyRetriever:
+    async def retrieve(self, *a: Any, **k: Any) -> list[Any]:
+        return []
+
+
+class _EmptyReranker:
+    def rerank(self, *a: Any, **k: Any) -> list[Any]:
+        return []
+
+
+class _StubResult:
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.model = "fake/model"
+        self.cost_usd = 0.0
+        self.latency_ms = 1.0
+
+
+class _TextGateway:
+    def __init__(self, text: str) -> None:
+        self._text = text
+
+    async def complete(self, *a: Any, **k: Any) -> Any:
+        return _StubResult(self._text)
+
+
+async def test_study_service_ignores_cached_refusal() -> None:
+    # A stale refusal entry must NOT shadow the fallback router: treat it as a miss
+    # and route onward (here: the model-knowledge tier answers).
+    svc = StudyService(
+        _EmptyRetriever(),  # type: ignore[arg-type]
+        _EmptyReranker(),  # type: ignore[arg-type]
+        _TextGateway("A general explanation of CLIP."),  # type: ignore[arg-type]
+        cache=_RefusalCacheHit(),  # type: ignore[arg-type]
+    )
+    events = [ev async for ev in svc.ask("what is CLIP?", style="concise")]
+    assert events[0] == ("meta", {"abstained": False, "source": "model"})

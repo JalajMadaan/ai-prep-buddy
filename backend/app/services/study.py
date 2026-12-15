@@ -278,8 +278,10 @@ class StudyService:
         if self._cache is not None:
             hit = await self._cache.lookup(query, style, settings.kb_version)
             record_study_cache("hit" if hit is not None else "miss")
-            # Only KB answers are cached; ignore legacy abstain entries.
-            if hit is not None and not hit.abstained:
+            # Only KB answers are cached now; ignore legacy entries from before the
+            # router existed — abstains, and refusal text the old code stored with
+            # abstained=False — so a stale "not covered" can't shadow the fallbacks.
+            if hit is not None and not hit.abstained and not _is_kb_refusal(hit.answer):
                 async for event in self._emit_cached(
                     hit, question=question, style=style, conversation_id=conversation_id
                 ):
