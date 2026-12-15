@@ -336,6 +336,17 @@ export function getQualitySummary(days = 7): Promise<QualitySummary> {
   return jsonFetch<QualitySummary>(`/v1/quality/summary?days=${days}`);
 }
 
+export type DeleteDataResult = { status: string; resume_blob_deleted: boolean };
+
+export async function deleteMyData(): Promise<DeleteDataResult> {
+  const res = await fetch(`${API_BASE}/v1/me/data`, {
+    method: "DELETE",
+    credentials: "include", // send the session cookie so the server knows who to erase
+  });
+  if (!res.ok) throw new Error(`Delete failed (${res.status})`);
+  return (await res.json()) as DeleteDataResult;
+}
+
 export async function createConversation(): Promise<string> {
   const res = await fetch(`${API_BASE}/v1/study/conversations`, {
     method: "POST",

@@ -18,6 +18,7 @@ from app.config import Settings, get_settings
 class BlobStore(Protocol):
     async def put(self, key: str, data: bytes) -> None: ...
     async def get(self, key: str) -> bytes: ...
+    async def delete(self, key: str) -> None: ...
 
 
 class LocalBlobStore:
@@ -40,6 +41,9 @@ class LocalBlobStore:
 
     async def get(self, key: str) -> bytes:
         return self._path(key).read_bytes()
+
+    async def delete(self, key: str) -> None:
+        self._path(key).unlink(missing_ok=True)
 
 
 class AzureBlobStore:
@@ -65,6 +69,16 @@ class AzureBlobStore:
             downloader = await container.download_blob(key)
             data: bytes = await downloader.readall()
             return data
+
+    async def delete(self, key: str) -> None:
+        import contextlib
+
+        from azure.core.exceptions import ResourceNotFoundError
+
+        async with self._client() as container:
+            # Deletion is idempotent — a missing blob is not an error.
+            with contextlib.suppress(ResourceNotFoundError):
+                await container.delete_blob(key)
 
 
 def get_blob_store(settings: Settings | None = None) -> BlobStore:

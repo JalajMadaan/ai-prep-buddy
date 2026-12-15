@@ -55,3 +55,13 @@ class UserRepository:
         """Fetch a user by their GitHub id, or None."""
         result = await self._session.execute(select(User).where(User.github_id == github_id))
         return result.scalars().one_or_none()
+
+    async def delete(self, user_id: UUID) -> bool:
+        """Delete a user by id; returns whether a row existed. All user-owned
+        tables are ``ON DELETE CASCADE`` on ``users.id``, so this purges the
+        user's conversations, interviews, plans, profile, skills, etc. too."""
+        user = await self._session.get(User, user_id)
+        if user is None:
+            return False
+        await self._session.delete(user)
+        return True

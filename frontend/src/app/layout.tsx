@@ -31,6 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link href="/interview" className="hover:underline">Interview</Link>
           <Link href="/planner" className="hover:underline">Planner</Link>
           <Link href="/skills" className="hover:underline">Skills</Link>
+          <Link href="/privacy" className="ml-auto text-neutral-500 hover:underline">Privacy</Link>
         </nav>
         {children}
       </body>
