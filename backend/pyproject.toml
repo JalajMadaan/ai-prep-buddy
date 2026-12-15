@@ -89,6 +89,7 @@ module = [
     "uuid6",
     "azure.storage.blob.aio",
     "azure.core.exceptions",
+    "opentelemetry.*",
     "pdfplumber",
     "prometheus_client",
     "prometheus_fastapi_instrumentator",

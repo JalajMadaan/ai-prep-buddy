@@ -32,6 +32,7 @@ from app.core.errors import register_exception_handlers
 from app.core.eventloop import configure_event_loop
 from app.core.logging import setup_logging
 from app.core.middleware import request_id_middleware
+from app.core.tracing import setup_tracing
 
 configure_event_loop()  # psycopg async needs a SelectorEventLoop on Windows (no-op on Linux)
 
@@ -47,6 +48,8 @@ def create_app() -> FastAPI:
     app.middleware("http")(
         make_csrf_middleware(csrf_cookie_name=settings.csrf_cookie_name, dev_auth=settings.dev_auth)
     )
+    # OTel trace export (M7-T8): a no-op unless OTEL_EXPORTER_OTLP_ENDPOINT is set.
+    setup_tracing(app)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.frontend_url] if settings.frontend_url else [],
