@@ -93,4 +93,7 @@ COPY --chown=appuser:appuser backend/alembic.ini /app/alembic.ini
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
   CMD ["python", "-c", "import os,sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/healthz',timeout=4).status==200 else 1)"]
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# --loop asyncio (not uvloop): the LangGraph Postgres checkpointer uses psycopg,
+# whose async I/O is event-loop-sensitive; dev/tests run on the asyncio selector
+# loop, so we run prod on it too (an LLM-bound app gains nothing from uvloop).
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --loop asyncio"]
