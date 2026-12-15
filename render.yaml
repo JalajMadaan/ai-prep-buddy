@@ -60,6 +60,13 @@ services:
       # Conserve Upstash's monthly command budget while the worker polls.
       - key: ARQ_POLL_DELAY_SECONDS
         value: "2"
+      # Study fallback router (ADR 0013): Tier 3 (model knowledge) fixes KB-miss
+      # dead-ends with no key. Tier 2 (web) is wired on but inert until a Tavily
+      # key is pasted below — until then a miss falls straight to Tier 3.
+      - key: PARAMETRIC_FALLBACK_ENABLED
+        value: "true"
+      - key: WEB_SEARCH_ENABLED
+        value: "true"
       # LLM (Groq) — non-secret model ids (the key itself is a secret, below).
       - key: LLM_FAST_MODEL
         value: groq/openai/gpt-oss-20b
@@ -85,6 +92,10 @@ services:
       - key: CF_ACCOUNT_ID
         sync: false
       - key: CF_API_TOKEN
+        sync: false
+      # Web-search tier (Tavily): free, no card. Leave blank to keep the web tier
+      # off (router falls to model-knowledge); paste a key to turn it on.
+      - key: TAVILY_API_KEY
         sync: false
       - key: JWT_SECRET
         generateValue: true # Render generates a strong secret; nothing to paste

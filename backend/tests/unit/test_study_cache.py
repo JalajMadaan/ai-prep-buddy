@@ -105,7 +105,7 @@ async def test_study_service_serves_cache_without_llm() -> None:
     )
     events = [ev async for ev in svc.ask("what is qlora", style="concise")]
 
-    assert ("meta", {"abstained": False, "cached": True}) in events
+    assert ("meta", {"abstained": False, "cached": True, "source": "kb"}) in events
     assert any(e[0] == "token" and e[1]["text"] == "cached answer" for e in events)
     assert any(e[0] == "citation" for e in events)
-    assert events[-1] == ("done", {"cached": True, "abstained": False})
+    assert events[-1] == ("done", {"cached": True, "abstained": False, "source": "kb"})

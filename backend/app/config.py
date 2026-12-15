@@ -106,6 +106,18 @@ class Settings(BaseSettings):
     # Abstain when the top rerank score is below this (tuned on the golden set).
     abstain_threshold: float = 0.0
 
+    # ---------- RAG fallback router (tiered coverage) ----------
+    # When the KB can't answer, the study router degrades gracefully instead of
+    # dead-ending: Tier 2 grounds on live web results (if enabled + key), then
+    # Tier 3 answers from the model's own knowledge (clearly labelled), else a
+    # final honest "not covered". See ADR 0013.
+    parametric_fallback_enabled: bool = True  # Tier 3: model-knowledge answer on a miss
+    web_search_enabled: bool = False  # Tier 2: ground on live web results
+    web_search_provider: Literal["tavily"] = "tavily"
+    tavily_api_key: str = ""
+    web_search_timeout_s: float = 8.0
+    web_search_top_k: int = 5
+
     # ---------- Observability ----------
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""

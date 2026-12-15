@@ -5,7 +5,13 @@ import { type FormEvent, useState } from "react";
 import { askStudy, createConversation } from "@/lib/api";
 
 type Citation = { n: number; source_key: string; title: string; url: string | null };
-type Turn = { question: string; answer: string; citations: Citation[]; abstained: boolean };
+type Turn = {
+  question: string;
+  answer: string;
+  citations: Citation[];
+  abstained: boolean;
+  source: string;
+};
 
 const STYLES = ["concise", "interview", "deep"] as const;
 type Style = (typeof STYLES)[number];
@@ -27,7 +33,7 @@ export default function Home() {
     setLoading(true);
     setError(null);
     setQuestion("");
-    const turn: Turn = { question: q, answer: "", citations: [], abstained: false };
+    const turn: Turn = { question: q, answer: "", citations: [], abstained: false, source: "" };
     setCurrent({ ...turn });
 
     try {
@@ -41,8 +47,10 @@ export default function Home() {
         style,
         conversation_id: convId,
       })) {
-        if (event === "meta") turn.abstained = Boolean(data.abstained);
-        else if (event === "token") turn.answer += String(data.text ?? "");
+        if (event === "meta") {
+          turn.abstained = Boolean(data.abstained);
+          turn.source = String(data.source ?? "");
+        } else if (event === "token") turn.answer += String(data.text ?? "");
         else if (event === "citation") turn.citations.push(data as unknown as Citation);
         setCurrent({ ...turn, citations: [...turn.citations] });
       }
@@ -87,6 +95,7 @@ export default function Home() {
                 Not covered in the knowledge base
               </p>
             )}
+            {!t.abstained && <SourceBadge source={t.source} />}
             {t.citations.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {t.citations.map((c) => (
@@ -131,6 +140,24 @@ export default function Home() {
       </form>
     </main>
   );
+}
+
+function SourceBadge({ source }: { source: string }) {
+  if (source === "web")
+    return (
+      <p className="mt-2 text-xs font-medium text-sky-600">
+        🌐 From the web — not your knowledge base
+      </p>
+    );
+  if (source === "model")
+    return (
+      <p className="mt-2 text-xs font-medium text-amber-600">
+        ⚠️ General knowledge — not from your notes; verify before relying on it
+      </p>
+    );
+  if (source === "kb")
+    return <p className="mt-2 text-xs font-medium text-emerald-600">📚 From your knowledge base</p>;
+  return null;
 }
 
 function Chip({ citation }: { citation: Citation }) {

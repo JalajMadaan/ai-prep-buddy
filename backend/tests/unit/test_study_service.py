@@ -4,7 +4,11 @@ import uuid
 from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
+import pytest
+
+from app.config import Settings
 from app.rag.retriever import RetrievedChunk
+from app.services import study as study_module
 from app.services.study import StudyEvent, StudyService
 
 
@@ -44,6 +48,7 @@ class _FakeReranker:
 class _FakeResult:
     def __init__(self, text: str) -> None:
         self.text = text
+        self.model = "fake/model"
         self.cost_usd = 0.0001
         self.latency_ms = 12.0
 
@@ -70,13 +75,21 @@ async def test_answer_path_emits_meta_citation_done() -> None:
     kinds = [kind for kind, _ in events]
     assert kinds[0] == "meta"
     assert events[0][1]["abstained"] is False
+    assert events[0][1]["source"] == "kb"
     assert any(kind == "citation" and data["n"] == 1 for kind, data in events)
     assert kinds[-1] == "done"
 
 
-async def test_abstains_when_top_score_below_threshold() -> None:
-    svc = _service([_chunk(-5.0)], "unused")
+async def test_hard_abstains_when_no_chunks_and_fallbacks_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # No KB chunks, no web tier, and the model-knowledge fallback disabled -> the
+    # router's final honest "not covered".
+    monkeypatch.setattr(
+        study_module, "get_settings", lambda: Settings(parametric_fallback_enabled=False)
+    )
+    svc = _service([], "unused")
     events = await _collect(svc.ask("something off topic"))
-    assert events[0] == ("meta", {"abstained": True})
+    assert events[0] == ("meta", {"abstained": True, "source": "none"})
     assert events[-1][0] == "done"
     assert events[-1][1]["abstained"] is True

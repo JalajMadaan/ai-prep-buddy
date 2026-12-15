@@ -10,13 +10,15 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
-from app.rag.retriever import RetrievedChunk
-
 _CITATION = re.compile(r"\[(\d+)\]")
 
 
-def verify_citations(answer: str, retrieved: Sequence[RetrievedChunk]) -> tuple[str, int]:
-    """Return (answer with invalid [n] removed, count of invalid citations)."""
+def verify_citations(answer: str, retrieved: Sequence[object]) -> tuple[str, int]:
+    """Return (answer with invalid [n] removed, count of invalid citations).
+
+    Only the *number* of sources matters here, so this works for any numbered
+    source list — retrieved KB chunks or live web results alike.
+    """
     valid_max = len(retrieved)
     invalid = 0
 
